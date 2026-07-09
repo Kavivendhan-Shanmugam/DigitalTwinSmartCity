@@ -166,7 +166,7 @@
                     </div>
 
                     <div class="map-stage" id="mapStage">
-                        <canvas id="cityCanvas" aria-label="Animated two-dimensional city digital twin"></canvas>
+                        <canvas id="cityCanvas" aria-label="Two-dimensional city digital twin with color-coded traffic density"></canvas>
                         <div class="map-corners" aria-hidden="true"></div>
                         <div class="map-readout top-left">
                             <span>LAT 12.9716 N</span>
@@ -208,6 +208,14 @@
                                 <span>PHASE TIMER</span>
                                 <strong id="signalPhaseTimer">14s</strong>
                             </div>
+                            <div class="signal-timer-line">
+                                <span>CONTROL MODE</span>
+                                <strong id="signalModeLabel">FIXED TIME</strong>
+                            </div>
+                            <div class="signal-movement-line">
+                                <span>ACTIVE MOVEMENTS</span>
+                                <strong id="signalMovementList">N/S STRAIGHT + LEFT</strong>
+                            </div>
                             <div class="signal-grid" id="signalGrid">
                                 <div class="signal-post" data-arm="north">
                                     <span>NORTH</span>
@@ -235,8 +243,13 @@
                                 </div>
                             </div>
                             <div class="signal-summary">
-                                <div><span>ROAD VEHICLES</span><strong id="signalVehicleCount">27</strong></div>
+                                <div><span>VEHICLE EST.</span><strong id="signalVehicleCount">27</strong></div>
                                 <div><span>INTERSECTION LOAD</span><strong id="signalDensity">34%</strong></div>
+                            </div>
+                            <div class="signal-mode-controls" aria-label="Signal operating mode">
+                                <button type="button" data-signal-mode="fixed_time">FIXED</button>
+                                <button type="button" data-signal-mode="actuated">ACTUATED</button>
+                                <button type="button" data-signal-mode="manual_override" data-manual-hold="true">MANUAL HOLD</button>
                             </div>
                             <button class="emergency-dispatch" type="button" id="ambulanceButton">
                                 <span class="dispatch-icon">+</span>
@@ -244,9 +257,9 @@
                             </button>
                         </aside>
                         <div class="map-legend">
-                            <span><i class="legend-dot healthy"></i> NOMINAL</span>
-                            <span><i class="legend-dot caution"></i> DEGRADED</span>
-                            <span><i class="legend-dot critical"></i> CRITICAL</span>
+                            <span><i class="legend-dot healthy"></i> LOW DENSITY</span>
+                            <span><i class="legend-dot caution"></i> MODERATE</span>
+                            <span><i class="legend-dot critical"></i> HEAVY</span>
                             <span><i class="legend-line"></i> LORA LINK</span>
                             <span><i class="legend-signal"></i> SIGNAL</span>
                         </div>

@@ -537,9 +537,13 @@ h2 {
 .signal-console-head button:hover { color: var(--cyan); border-color: var(--line-hot); }
 
 .signal-phase-line,
-.signal-timer-line { display: flex; justify-content: space-between; padding: 8px 0 4px; color: var(--muted); font-family: Consolas, monospace; font-size: 8px; letter-spacing: .08em; }
+.signal-timer-line,
+.signal-movement-line { display: flex; justify-content: space-between; padding: 8px 0 4px; color: var(--muted); font-family: Consolas, monospace; font-size: 8px; letter-spacing: .08em; }
 .signal-phase-line strong,
-.signal-timer-line strong { color: var(--cyan); font-weight: 500; }
+.signal-timer-line strong,
+.signal-movement-line strong { color: var(--cyan); font-weight: 500; text-align: right; }
+.signal-movement-line { align-items: flex-start; gap: 10px; }
+.signal-movement-line strong { max-width: 145px; line-height: 1.35; }
 
 .signal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .signal-post { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; background: rgba(56,217,255,.035); border: 1px solid rgba(56,217,255,.13); }
@@ -553,6 +557,20 @@ h2 {
 .signal-summary div { padding: 8px; background: rgba(56,217,255,.035); border: 1px solid rgba(56,217,255,.13); }
 .signal-summary span { display: block; color: var(--muted); font-family: Consolas, monospace; font-size: 7px; letter-spacing: .07em; }
 .signal-summary strong { display: block; margin-top: 3px; color: var(--cyan); font-family: Consolas, monospace; font-size: 15px; font-weight: 500; }
+
+.signal-mode-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }
+.signal-mode-controls button {
+    min-height: 28px;
+    color: var(--muted);
+    background: rgba(8,25,38,.78);
+    border: 1px solid rgba(87,185,224,.18);
+    font-family: Consolas, monospace;
+    font-size: 7px;
+    letter-spacing: .045em;
+    cursor: pointer;
+}
+.signal-mode-controls button:hover,
+.signal-mode-controls button.active { color: var(--cyan); background: rgba(56,217,255,.07); border-color: rgba(56,217,255,.45); }
 
 .signal-console .emergency-dispatch { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 8px; color: #ff90a2; border: 1px solid rgba(255,65,97,.38); background: rgba(8,25,38,.88); font-family: Consolas, monospace; font-size: 7px; letter-spacing: .05em; cursor: pointer; }
 .signal-console .emergency-dispatch:hover { color: #fff; background: rgba(255,65,97,.09); border-color: rgba(255,65,97,.65); }
