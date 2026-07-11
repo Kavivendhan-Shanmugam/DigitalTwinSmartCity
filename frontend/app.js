@@ -372,34 +372,115 @@ function drawThreatRadar(risks) {
     });
 }
 
+/**
+ * CityRenderer - Main canvas rendering engine for the digital twin
+ *
+ * Canvas Layout (logical 1000x620):
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │  Zone A (42,42)        │         Zone B (678,42)           │
+ * │  ENVIRONMENT           │          POWER                     │
+ * ├────────────────────────┼───────────────────────────────────┤
+ * │                        │                                   │
+ * │   WEST ROAD ───────────┼─────────────────── EAST ROAD      │
+ * │                        │                                   │
+ * │                        │       ┌─────────┐                 │
+ * │                        │       │   INT   │                 │
+ * │                        │       └─────────┘                 │
+ * │                        │                                   │
+ * │   Zone D (42,423)     │         Zone C (678,423)          │
+ * │   SECURITY            │          NETWORK                    │
+ * └────────────────────────┴───────────────────────────────────┘
+ *
+ * Road Configuration:
+ * - Horizontal Road: Y-center at 310, Width 120px
+ * - Vertical Road: X-center at 500, Width 120px
+ * - Intersection Box: 440-560 X, 250-370 Y (120x120)
+ * - Lane Width: 30px per lane (2 lanes each direction)
+ * - Median/Separator: 30px center divider
+ */
 class CityRenderer {
     constructor(canvas) {
         this.canvas = canvas;
         this.context = canvas.getContext("2d");
+
+        // Logical canvas dimensions
         this.width = 1000;
         this.height = 620;
         this.elapsed = 0;
         this.lastFrame = performance.now();
-        this.road = { cx: 500, cy: 318, width: 112, half: 56, laneOffset: 26 };
-        this.intersection = { x1: 428, y1: 246, x2: 572, y2: 390, cx: 500, cy: 318 };
-        this.zones = {
-            environment: { x: 42, y: 42, w: 280, h: 155, cx: 182, cy: 120 },
-            power: { x: 678, y: 42, w: 280, h: 155, cx: 818, cy: 120 },
-            network: { x: 678, y: 423, w: 280, h: 155, cx: 818, cy: 500 },
-            security: { x: 42, y: 423, w: 280, h: 155, cx: 182, cy: 500 }
+
+        // ═══════════════════════════════════════════════════════
+        // ROAD CONFIGURATION - All road geometry defined here
+        // ═══════════════════════════════════════════════════════
+
+        // Road center line and width
+        this.road = {
+            cx: 500,                    // Horizontal road center X
+            cy: 310,                    // Vertical road center Y
+            width: 120,                 // Total road width (both directions)
+            half: 60,                   // Half width
+            laneWidth: 30,              // Width of each lane
+            medianWidth: 30,            // Center divider width
+            stopLineOffset: 15          // Stop line offset from intersection
         };
+
+        // Intersection box (the junction area)
+        this.intersection = {
+            x1: 440,                    // Left edge
+            y1: 250,                    // Top edge
+            x2: 560,                    // Right edge
+            y2: 370,                    // Bottom edge
+            cx: 500,                    // Center X
+            cy: 310                     // Center Y
+        };
+
+        // Stop lines - where vehicles stop before intersection
+        this.stopLines = {
+            north: { x1: 440, y1: 248, x2: 560, y2: 248 },  // Top stop line
+            south: { x1: 440, y1: 372, x2: 560, y2: 372 },  // Bottom stop line
+            east: { x1: 562, y1: 250, x2: 562, y2: 370 },   // Right stop line
+            west: { x1: 438, y1: 250, x2: 438, y2: 370 }   // Left stop line
+        };
+
+        // ═══════════════════════════════════════════════════════
+        // ZONES - Four sector zones for city monitoring
+        // ═══════════════════════════════════════════════════════
+        this.zones = {
+            environment: { x: 42, y: 42, w: 260, h: 150, cx: 172, cy: 117 },
+            power: { x: 678, y: 42, w: 280, h: 150, cx: 818, cy: 117 },
+            network: { x: 678, y: 430, w: 280, h: 150, cx: 818, cy: 505 },
+            security: { x: 42, y: 430, w: 280, h: 150, cx: 172, cy: 505 }
+        };
+
+        // ═══════════════════════════════════════════════════════
+        // SIGNAL POSTS - Traffic light positions at stop lines
+        // ═══════════════════════════════════════════════════════
         this.signalPosts = [
-            { x: 447, y: 239, arm: "north" },
-            { x: 584, y: 270, arm: "east" },
-            { x: 553, y: 397, arm: "south" },
-            { x: 416, y: 366, arm: "west" }
+            { x: 470, y: 225, arm: "north" },  // North signal - above intersection
+            { x: 575, y: 290, arm: "east" },   // East signal - right of intersection
+            { x: 530, y: 395, arm: "south" },  // South signal - below intersection
+            { x: 425, y: 330, arm: "west" }    // West signal - left of intersection
         ];
+
+        // ═══════════════════════════════════════════════════════
+        // BUILDINGS - City buildings in quadrants
+        // ═══════════════════════════════════════════════════════
+        // [x, y, width, height, floors]
         this.buildings = [
-            [87, 91, 46, 38, 7], [151, 83, 69, 51, 9], [237, 103, 42, 67, 6],
-            [727, 88, 49, 69, 8], [797, 78, 53, 48, 10], [869, 104, 39, 61, 7],
-            [89, 454, 52, 57, 8], [164, 445, 73, 43, 9], [253, 467, 35, 55, 6],
-            [735, 451, 43, 50, 8], [802, 443, 58, 66, 10], [882, 464, 35, 44, 6]
+            // Top-left quadrant (near environment zone)
+            [70, 60, 40, 35, 6], [125, 55, 55, 45, 8], [195, 70, 35, 55, 5],
+            // Top-right quadrant (near power zone)
+            [700, 55, 45, 55, 7], [760, 65, 50, 40, 9], [830, 75, 35, 50, 6],
+            // Bottom-left quadrant (near security zone)
+            [70, 455, 45, 50, 7], [130, 445, 60, 40, 8], [205, 465, 30, 45, 5],
+            // Bottom-right quadrant (near network zone)
+            [700, 455, 40, 55, 8], [760, 445, 55, 65, 9], [835, 460, 35, 40, 6]
         ];
+
+        // Street light positions
+        this.streetLights = this.calculateStreetLightPositions();
+
+        // Start rendering
         this.resizeObserver = new ResizeObserver(() => this.resize());
         this.resizeObserver.observe(canvas.parentElement);
         this.canvas.addEventListener("click", (event) => this.handleClick(event));
@@ -408,6 +489,45 @@ class CityRenderer {
         requestAnimationFrame((time) => this.frame(time));
     }
 
+    /**
+     * Calculate street light positions along roads
+     */
+    calculateStreetLightPositions() {
+        const positions = [];
+        const road = this.road;
+
+        // Lights along vertical road (north and south approaches)
+        // North approach (above intersection)
+        for (let y = 40; y < this.intersection.y1; y += 60) {
+            positions.push({ x: road.cx - road.half - 15, y: y }); // Left side
+            positions.push({ x: road.cx + road.half + 15, y: y }); // Right side
+        }
+
+        // South approach (below intersection)
+        for (let y = this.intersection.y2 + 20; y < this.height - 20; y += 60) {
+            positions.push({ x: road.cx - road.half - 15, y: y }); // Left side
+            positions.push({ x: road.cx + road.half + 15, y: y }); // Right side
+        }
+
+        // Lights along horizontal road (east and west approaches)
+        // West approach (left of intersection)
+        for (let x = 20; x < this.intersection.x1 - 10; x += 55) {
+            positions.push({ x: x, y: road.cy - road.half - 15 }); // Top side
+            positions.push({ x: x, y: road.cy + road.half + 15 }); // Bottom side
+        }
+
+        // East approach (right of intersection)
+        for (let x = this.intersection.x2 + 20; x < this.width - 20; x += 55) {
+            positions.push({ x: x, y: road.cy - road.half - 15 }); // Top side
+            positions.push({ x: x, y: road.cy + road.half + 15 }); // Bottom side
+        }
+
+        return positions;
+    }
+
+    /**
+     * Handle canvas resize maintaining aspect ratio
+     */
     resize() {
         const bounds = this.canvas.parentElement.getBoundingClientRect();
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -417,14 +537,23 @@ class CityRenderer {
         this.canvas.style.height = `${bounds.height}px`;
     }
 
+    /**
+     * Handle click events for zone selection
+     */
     handleClick(event) {
         const bounds = this.canvas.getBoundingClientRect();
         const x = (event.clientX - bounds.left) / bounds.width * this.width;
         const y = (event.clientY - bounds.top) / bounds.height * this.height;
-        const match = Object.entries(this.zones).find(([, zone]) => x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h);
+        const match = Object.entries(this.zones).find(([, zone]) =>
+            x >= zone.x && x <= zone.x + zone.w &&
+            y >= zone.y && y <= zone.y + zone.h
+        );
         if (match) selectSector(match[0]);
     }
 
+    /**
+     * Animation frame loop
+     */
     frame(time) {
         const delta = Math.min(50, time - this.lastFrame) / 1000;
         this.lastFrame = time;
@@ -433,6 +562,9 @@ class CityRenderer {
         requestAnimationFrame((nextTime) => this.frame(nextTime));
     }
 
+    /**
+     * Set up logical canvas coordinate system
+     */
     setupLogicalCanvas() {
         const ratioX = this.canvas.width / this.width;
         const ratioY = this.canvas.height / this.height;
@@ -440,26 +572,37 @@ class CityRenderer {
         this.context.clearRect(0, 0, this.width, this.height);
     }
 
+    /**
+     * Main draw function - renders all city elements in order
+     */
     draw() {
         this.setupLogicalCanvas();
-        this.drawGrid();
-        this.drawZones();
-        this.drawLinks();
-        this.drawRoads();
-        this.drawTrafficDensity();
-        this.drawIntersection();
-        this.drawEmergencyCorridor();
-        this.drawBuildings();
-        this.drawStreetLights();
-        this.drawTrafficLights();
-        this.drawAmbulance();
-        this.drawZoneLabels();
+        this.drawGrid();           // Background grid
+        this.drawZones();         // Sector zones
+        this.drawLinks();         // Zone connection lines
+        this.drawRoads();         // Road surfaces
+        this.drawLaneMarkings();  // Lane lines and arrows
+        this.drawStopLines();      // Stop lines at signals
+        this.drawCrosswalks();     // Pedestrian crossings
+        this.drawTrafficDensity(); // Colored density overlay
+        this.drawIntersection();   // Junction box
+        this.drawEmergencyCorridor(); // Emergency vehicle route
+        this.drawBuildings();      // City buildings
+        this.drawStreetLights();   // Street lighting
+        this.drawTrafficLights();  // Signal posts
+        this.drawAmbulance();      // Emergency vehicle
+        this.drawRoadLabels();     // Direction labels (N/S/E/W)
+        this.drawZoneLabels();     // Zone information
     }
 
+    /**
+     * Draw background grid pattern
+     */
     drawGrid() {
         const ctx = this.context;
         ctx.fillStyle = "#040c14";
         ctx.fillRect(0, 0, this.width, this.height);
+
         ctx.lineWidth = 1;
         for (let x = 0; x <= this.width; x += 25) {
             ctx.beginPath();
@@ -477,12 +620,16 @@ class CityRenderer {
         }
     }
 
+    /**
+     * Draw the four sector zones
+     */
     drawZones() {
         const ctx = this.context;
         Object.entries(this.zones).forEach(([name, zone]) => {
             const health = state.data.sectors[name] ?? 100;
             const color = healthColor(health);
             const selected = state.selectedSector === name;
+
             ctx.save();
             ctx.setLineDash(selected ? [7, 5] : [3, 8]);
             ctx.lineDashOffset = -this.elapsed * (selected ? 12 : 5);
@@ -493,6 +640,7 @@ class CityRenderer {
             ctx.strokeRect(zone.x, zone.y, zone.w, zone.h);
             ctx.restore();
 
+            // Pulse effect for low health zones
             if (health < 74) {
                 const pulse = 14 + (Math.sin(this.elapsed * 3) + 1) * 9;
                 ctx.beginPath();
@@ -503,37 +651,276 @@ class CityRenderer {
         });
     }
 
+    /**
+     * Draw LoRa network connection lines between zones
+     */
+    drawLinks() {
+        const ctx = this.context;
+        const gateway = this.zones.network;
+        const targets = [this.zones.environment, this.zones.power, this.zones.security];
+
+        targets.forEach((target, index) => {
+            const offline = index === 0 && !state.data.nodes.environment?.online;
+            ctx.beginPath();
+            ctx.moveTo(gateway.cx, gateway.cy);
+            ctx.lineTo(target.cx, target.cy);
+            ctx.setLineDash([5, 9]);
+            ctx.lineDashOffset = -this.elapsed * 14;
+            ctx.strokeStyle = offline ? "rgba(255,65,97,.5)" : "rgba(56,217,255,.22)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        });
+    }
+
+    /**
+     * Draw road surfaces (horizontal and vertical)
+     */
     drawRoads() {
         const ctx = this.context;
         const road = this.road;
-        const box = this.intersection;
 
+        // Road surface fill
         ctx.fillStyle = "#07121c";
+
+        // Horizontal road (full width)
         ctx.fillRect(0, road.cy - road.half, this.width, road.width);
+
+        // Vertical road (full height)
         ctx.fillRect(road.cx - road.half, 0, road.width, this.height);
 
+        // Road borders
         ctx.lineWidth = 1;
         ctx.strokeStyle = "rgba(56,217,255,.15)";
         ctx.strokeRect(0, road.cy - road.half, this.width, road.width);
         ctx.strokeRect(road.cx - road.half, 0, road.width, this.height);
+    }
 
+    /**
+     * Draw lane markings: center divider, lane lines, arrows
+     */
+    drawLaneMarkings() {
+        const ctx = this.context;
+        const road = this.road;
+        const box = this.intersection;
+
+        // Center median divider (solid double line)
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 220, 100, 0.5)"; // Yellow center line
+        ctx.lineWidth = 2;
+
+        // Vertical center line
+        ctx.beginPath();
+        ctx.moveTo(road.cx, 0);
+        ctx.lineTo(road.cx, box.y1);
+        ctx.moveTo(road.cx, box.y2);
+        ctx.lineTo(road.cx, this.height);
+        // Horizontal center line
+        ctx.moveTo(0, road.cy);
+        ctx.lineTo(box.x1, road.cy);
+        ctx.moveTo(box.x2, road.cy);
+        ctx.lineTo(this.width, road.cy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Dashed lane dividers
         ctx.save();
         ctx.setLineDash([18, 16]);
-        ctx.lineWidth = 1.1;
-        ctx.strokeStyle = "rgba(185,213,221,.24)";
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(255,255,255,.35)";
+
+        // North approach lanes
+        const northCenterX = road.cx;
         ctx.beginPath();
-        ctx.moveTo(0, road.cy);
-        ctx.lineTo(box.x1 - 4, road.cy);
-        ctx.moveTo(box.x2 + 4, road.cy);
-        ctx.lineTo(this.width, road.cy);
-        ctx.moveTo(road.cx, 0);
-        ctx.lineTo(road.cx, box.y1 - 4);
-        ctx.moveTo(road.cx, box.y2 + 4);
-        ctx.lineTo(road.cx, this.height);
+        // Left lane divider
+        ctx.moveTo(northCenterX - road.laneWidth, 0);
+        ctx.lineTo(northCenterX - road.laneWidth, box.y1 - 5);
+        // Right lane divider
+        ctx.moveTo(northCenterX + road.laneWidth, 0);
+        ctx.lineTo(northCenterX + road.laneWidth, box.y1 - 5);
+
+        // South approach lanes
+        ctx.moveTo(northCenterX - road.laneWidth, box.y2 + 5);
+        ctx.lineTo(northCenterX - road.laneWidth, this.height);
+        ctx.moveTo(northCenterX + road.laneWidth, box.y2 + 5);
+        ctx.lineTo(northCenterX + road.laneWidth, this.height);
+
+        // West approach lanes
+        const westCenterY = road.cy;
+        ctx.moveTo(0, westCenterY - road.laneWidth);
+        ctx.lineTo(box.x1 - 5, westCenterY - road.laneWidth);
+        ctx.moveTo(0, westCenterY + road.laneWidth);
+        ctx.lineTo(box.x1 - 5, westCenterY + road.laneWidth);
+
+        // East approach lanes
+        ctx.moveTo(box.x2 + 5, westCenterY - road.laneWidth);
+        ctx.lineTo(this.width, westCenterY - road.laneWidth);
+        ctx.moveTo(box.x2 + 5, westCenterY + road.laneWidth);
+        ctx.lineTo(this.width, westCenterY + road.laneWidth);
+
         ctx.stroke();
+        ctx.restore();
+
+        // Direction arrows
+        this.drawDirectionArrows();
+    }
+
+    /**
+     * Draw directional arrows on roads
+     */
+    drawDirectionArrows() {
+        const ctx = this.context;
+        const road = this.road;
+        const box = this.intersection;
+
+        ctx.fillStyle = "rgba(150, 180, 200, 0.4)";
+        ctx.font = "10px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // North approach - arrows pointing up (southbound traffic)
+        ctx.save();
+        ctx.translate(road.cx - road.laneWidth * 0.7, 100);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(road.cx + road.laneWidth * 0.7, 100);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        // South approach - arrows pointing down (northbound traffic)
+        ctx.save();
+        ctx.translate(road.cx - road.laneWidth * 0.7, this.height - 80);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(road.cx + road.laneWidth * 0.7, this.height - 80);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        // West approach - arrows pointing right (eastbound traffic)
+        ctx.save();
+        ctx.translate(80, road.cy - road.laneWidth * 0.7);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(80, road.cy + road.laneWidth * 0.7);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        // East approach - arrows pointing left (westbound traffic)
+        ctx.save();
+        ctx.translate(this.width - 80, road.cy - road.laneWidth * 0.7);
+        ctx.rotate(Math.PI);
+        ctx.fillText("→", 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(this.width - 80, road.cy + road.laneWidth * 0.7);
+        ctx.rotate(Math.PI);
+        ctx.fillText("→", 0, 0);
         ctx.restore();
     }
 
+    /**
+     * Draw stop lines at traffic signals
+     */
+    drawStopLines() {
+        const ctx = this.context;
+        const road = this.road;
+
+        // Stop line styling
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+        ctx.lineWidth = 3;
+
+        // North stop line (before entering intersection)
+        ctx.beginPath();
+        ctx.moveTo(road.cx - road.half + 10, road.cy - road.half - 2);
+        ctx.lineTo(road.cx + road.half - 10, road.cy - road.half - 2);
+        ctx.stroke();
+
+        // South stop line
+        ctx.beginPath();
+        ctx.moveTo(road.cx - road.half + 10, road.cy + road.half + 2);
+        ctx.lineTo(road.cx + road.half - 10, road.cy + road.half + 2);
+        ctx.stroke();
+
+        // East stop line
+        ctx.beginPath();
+        ctx.moveTo(road.cx + road.half + 2, road.cy - road.half + 10);
+        ctx.lineTo(road.cx + road.half + 2, road.cy + road.half - 10);
+        ctx.stroke();
+
+        // West stop line
+        ctx.beginPath();
+        ctx.moveTo(road.cx - road.half - 2, road.cy - road.half + 10);
+        ctx.lineTo(road.cx - road.half - 2, road.cy + road.half - 10);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    /**
+     * Draw pedestrian crosswalks
+     */
+    drawCrosswalks() {
+        const ctx = this.context;
+        const road = this.road;
+        const box = this.intersection;
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+
+        // North crosswalk (before intersection)
+        const crosswalkWidth = 8;
+        const crosswalkSpacing = 12;
+        for (let x = box.x1 + 15; x < box.x2 - 15; x += crosswalkSpacing) {
+            ctx.beginPath();
+            ctx.moveTo(x, road.cy - road.half - 8);
+            ctx.lineTo(x, road.cy - road.half - 8 - crosswalkWidth);
+            ctx.stroke();
+        }
+
+        // South crosswalk
+        for (let x = box.x1 + 15; x < box.x2 - 15; x += crosswalkSpacing) {
+            ctx.beginPath();
+            ctx.moveTo(x, road.cy + road.half + 8);
+            ctx.lineTo(x, road.cy + road.half + 8 + crosswalkWidth);
+            ctx.stroke();
+        }
+
+        // West crosswalk
+        for (let y = box.y1 + 15; y < box.y2 - 15; y += crosswalkSpacing) {
+            ctx.beginPath();
+            ctx.moveTo(road.cx - road.half - 8 - crosswalkWidth, y);
+            ctx.lineTo(road.cx - road.half - 8, y);
+            ctx.stroke();
+        }
+
+        // East crosswalk
+        for (let y = box.y1 + 15; y < box.y2 - 15; y += crosswalkSpacing) {
+            ctx.beginPath();
+            ctx.moveTo(road.cx + road.half + 8, y);
+            ctx.lineTo(road.cx + road.half + 8 + crosswalkWidth, y);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    /**
+     * Calculate lane density percentage
+     */
     laneDensity(arm) {
         const traffic = state.data.traffic || {};
         const lanes = traffic.lanes || {};
@@ -541,6 +928,9 @@ class CityRenderer {
         return clampNumber((lanes[arm] || 0) / maxPerLane * 100, 0, 100);
     }
 
+    /**
+     * Draw density label with signal status
+     */
     drawDensityLabel(label, x, y, density, signal, priority = false) {
         const ctx = this.context;
         const copy = `${label} ${Math.round(density)}% ${signalStatusCopy(signal, priority)}`;
@@ -558,11 +948,15 @@ class CityRenderer {
         ctx.restore();
     }
 
+    /**
+     * Draw signal stop bar (glowing line at stop position)
+     */
     drawSignalStopBar(arm, signal, priority = false) {
         const ctx = this.context;
         const road = this.road;
         const box = this.intersection;
         const color = priority ? SIGNAL_COLORS.green : (SIGNAL_COLORS[signal] || SIGNAL_COLORS.red);
+
         ctx.save();
         ctx.lineCap = "round";
         ctx.lineWidth = priority ? 5 : 3.4;
@@ -570,23 +964,32 @@ class CityRenderer {
         ctx.shadowColor = color;
         ctx.shadowBlur = priority ? 16 : 9;
         ctx.beginPath();
+
         if (arm === "north") {
-            ctx.moveTo(road.cx - road.half + 13, box.y1 - 5);
-            ctx.lineTo(road.cx + road.half - 13, box.y1 - 5);
+            // Stop bar above intersection on north approach
+            ctx.moveTo(road.cx - road.half + 15, road.cy - road.half - 12);
+            ctx.lineTo(road.cx + road.half - 15, road.cy - road.half - 12);
         } else if (arm === "south") {
-            ctx.moveTo(road.cx - road.half + 13, box.y2 + 5);
-            ctx.lineTo(road.cx + road.half - 13, box.y2 + 5);
+            // Stop bar below intersection on south approach
+            ctx.moveTo(road.cx - road.half + 15, road.cy + road.half + 12);
+            ctx.lineTo(road.cx + road.half - 15, road.cy + road.half + 12);
         } else if (arm === "east") {
-            ctx.moveTo(box.x2 + 5, road.cy - road.half + 13);
-            ctx.lineTo(box.x2 + 5, road.cy + road.half - 13);
+            // Stop bar right of intersection on east approach
+            ctx.moveTo(road.cx + road.half + 12, road.cy - road.half + 15);
+            ctx.lineTo(road.cx + road.half + 12, road.cy + road.half - 15);
         } else {
-            ctx.moveTo(box.x1 - 5, road.cy - road.half + 13);
-            ctx.lineTo(box.x1 - 5, road.cy + road.half - 13);
+            // Stop bar left of intersection on west approach
+            ctx.moveTo(road.cx - road.half - 12, road.cy - road.half + 15);
+            ctx.lineTo(road.cx - road.half - 12, road.cy + road.half - 15);
         }
+
         ctx.stroke();
         ctx.restore();
     }
 
+    /**
+     * Draw movement badges (S/L/R indicators)
+     */
     drawMovementBadges(arm, x, y) {
         const ctx = this.context;
         const traffic = state.data.traffic || {};
@@ -595,19 +998,23 @@ class CityRenderer {
             ["L", "left"],
             ["R", "right"]
         ];
+
         ctx.save();
         ctx.font = "7px Consolas, monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+
         labels.forEach(([label, movement], index) => {
             const signal = movementSignal(traffic, arm, movement);
             const chipX = x + (index - 1) * 16;
             const color = SIGNAL_COLORS[signal] || SIGNAL_COLORS.red;
+
             ctx.fillStyle = "rgba(3,12,20,.86)";
             ctx.fillRect(chipX - 6, y - 6, 12, 12);
             ctx.strokeStyle = color;
             ctx.strokeRect(chipX - 6, y - 6, 12, 12);
             ctx.fillStyle = signal === "red" ? "rgba(130,150,158,.8)" : color;
+
             if (signal !== "red") {
                 ctx.shadowColor = color;
                 ctx.shadowBlur = 7;
@@ -615,20 +1022,62 @@ class CityRenderer {
             ctx.fillText(label, chipX, y + 0.5);
             ctx.shadowBlur = 0;
         });
+
         ctx.restore();
     }
 
+    /**
+     * Draw traffic density overlay on road segments
+     */
     drawTrafficDensity() {
         const ctx = this.context;
         const road = this.road;
         const box = this.intersection;
         const traffic = state.data.traffic || {};
         const emergency = state.data.emergency || {};
+
+        // Define road segments for each approach
         const segments = {
-            north: { x: road.cx - road.half, y: 0, w: road.width, h: box.y1, labelX: road.cx, labelY: box.y1 - 31, badgeX: road.cx, badgeY: box.y1 - 54 },
-            east: { x: box.x2, y: road.cy - road.half, w: this.width - box.x2, h: road.width, labelX: box.x2 + 58, labelY: road.cy, badgeX: box.x2 + 58, badgeY: road.cy + 22 },
-            south: { x: road.cx - road.half, y: box.y2, w: road.width, h: this.height - box.y2, labelX: road.cx, labelY: box.y2 + 31, badgeX: road.cx, badgeY: box.y2 + 54 },
-            west: { x: 0, y: road.cy - road.half, w: box.x1, h: road.width, labelX: box.x1 - 58, labelY: road.cy, badgeX: box.x1 - 58, badgeY: road.cy - 22 }
+            north: {
+                x: road.cx - road.half,
+                y: 0,
+                w: road.width,
+                h: box.y1,
+                labelX: road.cx,
+                labelY: box.y1 - 35,
+                badgeX: road.cx,
+                badgeY: box.y1 - 55
+            },
+            east: {
+                x: box.x2,
+                y: road.cy - road.half,
+                w: this.width - box.x2,
+                h: road.width,
+                labelX: box.x2 + 55,
+                labelY: road.cy,
+                badgeX: box.x2 + 55,
+                badgeY: road.cy + 22
+            },
+            south: {
+                x: road.cx - road.half,
+                y: box.y2,
+                w: road.width,
+                h: this.height - box.y2,
+                labelX: road.cx,
+                labelY: box.y2 + 35,
+                badgeX: road.cx,
+                badgeY: box.y2 + 55
+            },
+            west: {
+                x: 0,
+                y: road.cy - road.half,
+                w: box.x1,
+                h: road.width,
+                labelX: box.x1 - 55,
+                labelY: road.cy,
+                badgeX: box.x1 - 55,
+                badgeY: road.cy - 22
+            }
         };
 
         TRAFFIC_ARMS.forEach((arm) => {
@@ -638,21 +1087,25 @@ class CityRenderer {
             const priority = emergency.active && traffic.phase === "EMERGENCY_PRIORITY" && arm === emergency.route;
             const isClearing = signal === "green" || priority;
             const alpha = (isClearing ? 0.10 : 0.18) + density / 100 * (isClearing ? 0.28 : 0.44);
+
             ctx.save();
             ctx.fillStyle = densityColor(density, alpha);
             ctx.shadowColor = densityColor(density);
             ctx.shadowBlur = priority ? 18 : density >= 58 ? 14 : 7;
             ctx.fillRect(segment.x, segment.y, segment.w, segment.h);
+
             if (priority) {
                 ctx.fillStyle = "rgba(65,243,164,.12)";
                 ctx.fillRect(segment.x, segment.y, segment.w, segment.h);
             }
             ctx.restore();
+
             this.drawSignalStopBar(arm, signal, priority);
             this.drawDensityLabel(arm.slice(0, 1).toUpperCase(), segment.labelX, segment.labelY, density, signal, priority);
             this.drawMovementBadges(arm, segment.badgeX, segment.badgeY);
         });
 
+        // Intersection box density overlay
         const overall = clampNumber(state.data.traffic?.density ?? 0, 0, 100);
         ctx.save();
         ctx.fillStyle = densityColor(overall, 0.12 + overall / 100 * 0.25);
@@ -662,15 +1115,23 @@ class CityRenderer {
         ctx.restore();
     }
 
+    /**
+     * Draw the intersection/junction box
+     */
     drawIntersection() {
         const ctx = this.context;
         const box = this.intersection;
+
+        // Junction box fill
         ctx.fillStyle = "rgba(8,22,34,.68)";
         ctx.fillRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
+
+        // Junction box border
         ctx.strokeStyle = "rgba(56,217,255,.28)";
         ctx.lineWidth = 1;
         ctx.strokeRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
 
+        // Center cross markings
         ctx.setLineDash([8, 10]);
         ctx.lineDashOffset = 0;
         ctx.strokeStyle = "rgba(255,255,255,.12)";
@@ -682,6 +1143,7 @@ class CityRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
 
+        // Corner brackets
         ctx.lineWidth = 2.4;
         ctx.strokeStyle = "rgba(255,255,255,.26)";
         ctx.beginPath();
@@ -695,39 +1157,167 @@ class CityRenderer {
         ctx.lineTo(box.x2, box.y2 - 10);
         ctx.stroke();
 
+        // Junction label
         ctx.fillStyle = "rgba(56,217,255,.55)";
         ctx.font = "7px Consolas, monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("DENSITY-CODED 4-WAY", box.cx, box.cy - 8);
+        ctx.fillText("JUNCTION J1", box.cx, box.cy - 10);
         ctx.fillStyle = "rgba(105,131,151,.85)";
-        ctx.fillText(`${formatSignalPhase(state.data.traffic.phase)} / ${Math.round(state.data.traffic.density || 0)}% LOAD`, box.cx, box.cy + 8);
+        ctx.fillText(`${formatSignalPhase(state.data.traffic.phase)} / ${Math.round(state.data.traffic.density || 0)}%`, box.cx, box.cy + 6);
     }
 
+    /**
+     * Draw emergency vehicle corridor
+     */
+    drawEmergencyCorridor() {
+        const emergency = state.data.emergency;
+        if (!emergency?.active) return;
+
+        const ctx = this.context;
+        const road = this.road;
+        const priority = state.data.traffic?.phase === "EMERGENCY_PRIORITY" || emergency.stage === "priority";
+        const color = priority ? "#41f3a4" : "#ffbf5a";
+
+        // Route geometry for each direction
+        const routeGeometry = {
+            east: [0, road.cy, this.width, road.cy],
+            west: [this.width, road.cy, 0, road.cy],
+            north: [road.cx, this.height, road.cx, 0],
+            south: [road.cx, 0, road.cx, this.height]
+        };
+
+        const route = routeGeometry[emergency.route] || routeGeometry.east;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(route[0], route[1]);
+        ctx.lineTo(route[2], route[3]);
+
+        // Wide glow effect
+        ctx.lineWidth = priority ? 10 : 8;
+        ctx.strokeStyle = priority ? "rgba(65,243,164,.18)" : "rgba(255,191,90,.14)";
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 20;
+        ctx.stroke();
+
+        // Animated dash
+        ctx.setLineDash([16, 16]);
+        ctx.lineDashOffset = priority ? -this.elapsed * 38 : 0;
+        ctx.lineWidth = priority ? 2.5 : 2;
+        ctx.strokeStyle = priority ? "rgba(65,243,164,.9)" : "rgba(255,191,90,.82)";
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    /**
+     * Draw city buildings in quadrants
+     */
+    drawBuildings() {
+        const ctx = this.context;
+        const night = state.data.isNight;
+
+        this.buildings.forEach(([x, y, width, height, floors], buildingIndex) => {
+            // Building shadow
+            ctx.fillStyle = "rgba(9,29,42,.95)";
+            ctx.fillRect(x + 5, y + 5, width, height);
+
+            // Building body
+            ctx.fillStyle = "#0a1c29";
+            ctx.fillRect(x, y, width, height);
+
+            // Building border
+            ctx.strokeStyle = "rgba(71,174,204,.22)";
+            ctx.strokeRect(x, y, width, height);
+
+            // Inner fill
+            ctx.fillStyle = "rgba(56,217,255,.05)";
+            ctx.fillRect(x + 5, y + 5, width - 10, height - 10);
+
+            // Window grid
+            const columns = Math.max(2, Math.floor(width / 15));
+            const rows = Math.max(2, Math.min(4, Math.floor(height / 14)));
+
+            for (let row = 0; row < rows; row += 1) {
+                for (let column = 0; column < columns; column += 1) {
+                    const lit = (row + column + buildingIndex + floors) % 3 !== 0;
+                    ctx.fillStyle = night && lit ? "rgba(255,191,90,.5)" : "rgba(72,166,195,.14)";
+                    ctx.fillRect(
+                        x + 7 + column * ((width - 14) / columns),
+                        y + 7 + row * ((height - 14) / rows),
+                        3, 3
+                    );
+                }
+            }
+        });
+    }
+
+    /**
+     * Draw street lights
+     */
+    drawStreetLights() {
+        const ctx = this.context;
+        const lightsOn = state.data.lightingMode === "FORCED ON" ||
+                        (state.data.lightingMode === "AUTO" && state.data.isNight);
+
+        this.streetLights.forEach(({ x, y }) => {
+            // Light pole
+            ctx.beginPath();
+            ctx.arc(x, y, lightsOn ? 3 : 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = lightsOn ? "#ffcf66" : "rgba(118,146,155,.28)";
+
+            if (lightsOn) {
+                ctx.shadowColor = "#ffbf5a";
+                ctx.shadowBlur = 12;
+            }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Light glow effect when on
+            if (lightsOn) {
+                ctx.beginPath();
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, 20);
+                gradient.addColorStop(0, "rgba(255, 207, 102, 0.2)");
+                gradient.addColorStop(1, "rgba(255, 207, 102, 0)");
+                ctx.fillStyle = gradient;
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        });
+    }
+
+    /**
+     * Draw traffic signal posts with lamps
+     */
     drawTrafficLights() {
         const ctx = this.context;
+
         this.signalPosts.forEach((post) => {
             const active = aggregateArmSignal(state.data.traffic, post.arm);
             const colors = ["red", "yellow", "green"];
-            const lampRadius = 2.4;
-            const spacing = 6.5;
-            const housingW = 10;
-            const housingH = spacing * 2 + 8;
+            const lampRadius = 3;
+            const spacing = 8;
+            const housingW = 12;
+            const housingH = spacing * 2 + 12;
 
+            // Signal housing
             ctx.fillStyle = "rgba(3,12,20,.92)";
             ctx.fillRect(post.x - housingW / 2, post.y - housingH / 2, housingW, housingH);
             ctx.strokeStyle = "rgba(56,217,255,.35)";
             ctx.strokeRect(post.x - housingW / 2, post.y - housingH / 2, housingW, housingH);
 
+            // Draw lamp circles
             colors.forEach((color, index) => {
-                const y = post.y - spacing + index * spacing;
+                const yOffset = post.y - spacing + index * spacing;
                 const lit = active === color;
+
                 ctx.beginPath();
-                ctx.arc(post.x, y, lampRadius, 0, Math.PI * 2);
+                ctx.arc(post.x, yOffset, lampRadius, 0, Math.PI * 2);
                 ctx.fillStyle = lit ? SIGNAL_COLORS[color] : "rgba(35,52,62,.85)";
+
                 if (lit) {
                     ctx.shadowColor = SIGNAL_COLORS[color];
-                    ctx.shadowBlur = 10;
+                    ctx.shadowBlur = 12;
                 }
                 ctx.fill();
                 ctx.shadowBlur = 0;
@@ -735,169 +1325,129 @@ class CityRenderer {
         });
     }
 
-    drawLinks() {
-        const ctx = this.context;
-        const gateway = this.zones.network;
-        const targets = [this.zones.environment, this.zones.power, this.zones.security];
-        targets.forEach((target, index) => {
-            const offline = index === 0 && !state.data.nodes.environment?.online;
-            ctx.beginPath();
-            ctx.moveTo(gateway.cx, gateway.cy);
-            ctx.lineTo(target.cx, target.cy);
-            ctx.setLineDash([5, 9]);
-            ctx.lineDashOffset = -this.elapsed * 14;
-            ctx.strokeStyle = offline ? "rgba(255,65,97,.5)" : "rgba(56,217,255,.22)";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            ctx.setLineDash([]);
-        });
-    }
-
-    drawBuildings() {
-        const ctx = this.context;
-        const night = state.data.isNight;
-        this.buildings.forEach(([x, y, width, height, floors], buildingIndex) => {
-            ctx.fillStyle = "rgba(9,29,42,.95)";
-            ctx.fillRect(x + 5, y + 5, width, height);
-            ctx.fillStyle = "#0a1c29";
-            ctx.fillRect(x, y, width, height);
-            ctx.strokeStyle = "rgba(71,174,204,.22)";
-            ctx.strokeRect(x, y, width, height);
-            ctx.fillStyle = "rgba(56,217,255,.05)";
-            ctx.fillRect(x + 5, y + 5, width - 10, height - 10);
-
-            const columns = Math.max(2, Math.floor(width / 15));
-            const rows = Math.max(2, Math.min(4, Math.floor(height / 14)));
-            for (let row = 0; row < rows; row += 1) {
-                for (let column = 0; column < columns; column += 1) {
-                    const lit = (row + column + buildingIndex + floors) % 3 !== 0;
-                    ctx.fillStyle = night && lit ? "rgba(255,191,90,.5)" : "rgba(72,166,195,.14)";
-                    ctx.fillRect(x + 7 + column * ((width - 14) / columns), y + 7 + row * ((height - 14) / rows), 3, 3);
-                }
-            }
-        });
-    }
-
-    drawStreetLights() {
-        const ctx = this.context;
-        const lightsOn = state.data.lightingMode === "FORCED ON" || (state.data.lightingMode === "AUTO" && state.data.isNight);
-        const road = this.road;
-        const positions = [];
-        for (let x = 30; x < 980; x += 55) positions.push([x, road.cy - road.half - 22], [x, road.cy + road.half + 22]);
-        for (let y = 28; y < 600; y += 55) positions.push([road.cx - road.half - 22, y], [road.cx + road.half + 22, y]);
-        positions.forEach(([x, y]) => {
-            ctx.beginPath();
-            ctx.arc(x, y, lightsOn ? 2.7 : 1.6, 0, Math.PI * 2);
-            ctx.fillStyle = lightsOn ? "#ffcf66" : "rgba(118,146,155,.28)";
-            if (lightsOn) {
-                ctx.shadowColor = "#ffbf5a";
-                ctx.shadowBlur = 9;
-            }
-            ctx.fill();
-            ctx.shadowBlur = 0;
-        });
-    }
-
-    drawEmergencyCorridor() {
-        const emergency = state.data.emergency;
-        if (!emergency?.active) return;
-        const ctx = this.context;
-        const road = this.road;
-        const priority = state.data.traffic?.phase === "EMERGENCY_PRIORITY" || emergency.stage === "priority";
-        const color = priority ? "#41f3a4" : "#ffbf5a";
-        const routeGeometry = {
-            east: [0, road.cy - road.laneOffset, this.width, road.cy - road.laneOffset],
-            west: [this.width, road.cy + road.laneOffset, 0, road.cy + road.laneOffset],
-            north: [road.cx - road.laneOffset, this.height, road.cx - road.laneOffset, 0],
-            south: [road.cx + road.laneOffset, 0, road.cx + road.laneOffset, this.height]
-        };
-        const route = routeGeometry[emergency.route] || routeGeometry.east;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(route[0], route[1]);
-        ctx.lineTo(route[2], route[3]);
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = priority ? "rgba(65,243,164,.18)" : "rgba(255,191,90,.14)";
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 12;
-        ctx.stroke();
-        ctx.setLineDash([16, 16]);
-        ctx.lineDashOffset = priority ? -this.elapsed * 38 : 0;
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = priority ? "rgba(65,243,164,.9)" : "rgba(255,191,90,.82)";
-        ctx.stroke();
-        ctx.restore();
-    }
-
+    /**
+     * Draw emergency ambulance vehicle
+     */
     drawAmbulance() {
         const emergency = state.data.emergency;
         if (!emergency?.active) return;
         if (emergency.stage === "recovery") return;
+
         const ctx = this.context;
         const road = this.road;
         const priority = state.data.traffic?.phase === "EMERGENCY_PRIORITY" || emergency.stage === "priority";
+
+        // Calculate progress based on emergency stage timing
         const liveProgress = priority && emergency.priorityStartedAt && emergency.durationSeconds
             ? (Date.now() - emergency.priorityStartedAt) / (emergency.durationSeconds * 1000)
             : emergency.progress || 0;
         const progress = priority ? Math.max(0, Math.min(1, liveProgress)) : 0;
-        let x;
-        let y;
-        let width = 20;
-        let height = 9;
+
+        let x, y, width, height;
+        width = 22;
+        height = 10;
+
+        // Position based on route direction
         if (emergency.route === "west") {
             x = 1010 - progress * 1040;
-            y = road.cy + road.laneOffset - 5;
+            y = road.cy - 5;
         } else if (emergency.route === "north") {
-            x = road.cx - road.laneOffset - 5;
+            x = road.cx - 5;
             y = 630 - progress * 660;
-            width = 9;
-            height = 20;
+            width = 10;
+            height = 22;
         } else if (emergency.route === "south") {
-            x = road.cx + road.laneOffset - 5;
+            x = road.cx - 5;
             y = -10 + progress * 660;
-            width = 9;
-            height = 20;
+            width = 10;
+            height = 22;
         } else {
             x = -10 + progress * 1040;
-            y = road.cy - road.laneOffset - 5;
+            y = road.cy - 5;
         }
 
+        // Flashing effect
         const flash = Math.sin(this.elapsed * 15) > 0;
+
         ctx.save();
         ctx.shadowColor = flash ? "#ff4161" : "#468cff";
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = 25;
+
+        // Vehicle body
         ctx.fillStyle = "#eafaff";
         ctx.fillRect(x, y, width, height);
+
+        // Emergency lights
         ctx.fillStyle = "#ff4161";
         if (width > height) {
+            // Horizontal vehicle (east/west)
             ctx.fillRect(x + width / 2 - 2, y + 1, 4, height - 2);
             ctx.fillRect(x + 3, y - 2, 5, 3);
             ctx.fillStyle = "#468cff";
             ctx.fillRect(x + width - 8, y - 2, 5, 3);
         } else {
+            // Vertical vehicle (north/south)
             ctx.fillRect(x + 1, y + height / 2 - 2, width - 2, 4);
             ctx.fillRect(x - 2, y + 3, 3, 5);
             ctx.fillStyle = "#468cff";
             ctx.fillRect(x - 2, y + height - 8, 3, 5);
         }
+
         ctx.restore();
     }
 
+    /**
+     * Draw road direction labels (N, S, E, W)
+     */
+    drawRoadLabels() {
+        const ctx = this.context;
+        const road = this.road;
+        const box = this.intersection;
+
+        ctx.save();
+        ctx.font = "bold 11px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(100, 150, 170, 0.6)";
+
+        // Direction labels at road entrances
+        // North
+        ctx.fillText("N", road.cx, 25);
+        // South
+        ctx.fillText("S", road.cx, this.height - 15);
+        // East
+        ctx.fillText("E", this.width - 20, road.cy);
+        // West
+        ctx.fillText("W", 25, road.cy);
+
+        ctx.restore();
+    }
+
+    /**
+     * Draw zone labels and health indicators
+     */
     drawZoneLabels() {
         const ctx = this.context;
+
         Object.entries(this.zones).forEach(([name, zone]) => {
             const meta = zoneMeta[name];
             const health = state.data.sectors[name] ?? 100;
             const color = healthColor(health);
+
+            // Label background
             ctx.fillStyle = "rgba(3,12,20,.86)";
             ctx.fillRect(zone.x + 8, zone.y + zone.h - 26, 111, 18);
             ctx.strokeStyle = `${color}4d`;
             ctx.strokeRect(zone.x + 8, zone.y + zone.h - 26, 111, 18);
+
+            // Zone code and name
             ctx.fillStyle = color;
             ctx.font = "7px Consolas, monospace";
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
             ctx.fillText(`${meta.code} / ${meta.title}`, zone.x + 14, zone.y + zone.h - 17);
+
+            // Health value
             ctx.textAlign = "right";
             ctx.fillStyle = "#9ec2cd";
             ctx.fillText(`${Math.round(health)}`, zone.x + 112, zone.y + zone.h - 17);
@@ -905,6 +1455,7 @@ class CityRenderer {
     }
 }
 
+// Socket.IO connection
 const socket = typeof io === "function" ? io() : null;
 
 function setConnection(online) {
@@ -921,6 +1472,7 @@ if (socket) {
     setConnection(false);
 }
 
+// Event listeners
 document.querySelectorAll(".sector-row").forEach((row) => {
     row.addEventListener("click", () => selectSector(row.dataset.sector));
 });
@@ -967,19 +1519,23 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") setSignalConsole(false);
 });
 
+// Update system time
 setInterval(() => {
     $("systemTime").textContent = new Date().toLocaleTimeString([], { hour12: false });
 }, 250);
 
+// Initialize
 selectSector("environment");
 drawThreatRadar(state.data.risks);
 new CityRenderer($("cityCanvas"));
 
+// Check for deep link to open signal console
 if (new URLSearchParams(window.location.search).get("signals") === "open") {
     document.documentElement.classList.add("signal-console-deep-link");
     setSignalConsole(true);
 }
 
+// Initial fetch
 fetch("/api/status")
     .then((response) => response.ok ? response.json() : Promise.reject(new Error("Status unavailable")))
     .then(updateDashboard)

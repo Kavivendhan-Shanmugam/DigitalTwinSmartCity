@@ -1,0 +1,233 @@
+/**
+ * REST API Routes
+ * All HTTP endpoints for Sentinel-X
+ */
+
+const express = require('express');
+const router = express.Router();
+
+const { validateTelemetry, validateIncidentType, validateEmergencyType, validateSignalMode, validateJunctionId, ValidationError } = require('../lib/validation');
+
+/**
+ * Error handling wrapper
+ */
+const asyncHandler = (fn) => (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+/**
+ * Error handler middleware
+ */
+const errorHandler = (err, req, res, next) => {
+    if (err instanceof ValidationError) {
+        return res.status(err.statusCode).json({
+            error: err.message,
+            field: err.field,
+            details: err.details || null
+        });
+    }
+
+    console.error('[API Error]', err);
+    res.status(500).json({ error: 'Internal server error' });
+};
+
+/**
+ * GET /api/status - Full system status
+ */
+router.get('/status', asyncHandler(async (req, res) => {
+    const { getSnapshot } = req.app.locals;
+    const snapshot = getSnapshot();
+    res.json(snapshot);
+}));
+
+/**
+ * GET /api/junctions - List all junctions
+ */
+router.get('/junctions', asyncHandler(async (req, res) => {
+    const { junctions } = req.app.locals;
+    const junctionList = Array.from(junctions.values()).map(j => ({
+        id: j.id,
+        name: j.name,
+        status: 'online',
+        ...j.getStatistics()
+    }));
+    res.json({ junctions: junctionList });
+}));
+
+/**
+ * GET /api/junctions/:id - Single junction state
+ */
+router.get('/junctions/:id', asyncHandler(async (req, res) => {
+    const { junctions } = req.app.locals;
+    const junction = junctions.get(req.params.id);
+
+    if (!junction) {
+        return res.status(404).json({ error: 'Junction not found' });
+    }
+
+    res.json(junction.getState());
+}));
+
+/**
+ * POST /api/junctions/:id/mode - Change signal mode
+ */
+router.post('/junctions/:id/mode', asyncHandler(async (req, res) => {
+    const { mode, manualHold = false } = req.body;
+    const { junctions } = req.app.locals;
+    const junction = junctions.get(req.params.id);
+
+    if (!junction) {
+        return res.status(404).json({ error: 'Junction not found' });
+    }
+
+    validateSignalMode(mode);
+    junction.setMode(mode, manualHold);
+
+    res.json({ accepted: true, junctionState: junction.getState() });
+}));
+
+/**
+ * GET /api/telemetry - Historical telemetry
+ */
+router.get('/telemetry', asyncHandler(async (req, res) => {
+    const { nodeId = 'environment', limit = 100 } = req.query;
+    const db = require('../lib/database');
+    const history = db.getTelemetryHistory(nodeId, parseInt(limit));
+    res.json({ nodeId, limit: parseInt(limit), data: history });
+}));
+
+/**
+ * POST /api/telemetry - Submit sensor reading (ESP32)
+ */
+router.post('/telemetry', asyncHandler(async (req, res) => {
+    validateTelemetry(req.body);
+
+    const { nodeId, telemetry: data } = req.body;
+    const { telemetry } = req.app.locals;
+
+    telemetry.submitHardwareTelemetry(nodeId, data);
+
+    res.status(202).json({ accepted: true, nodeId });
+}));
+
+/**
+ * GET /api/incidents - List incidents
+ */
+router.get('/incidents', asyncHandler(async (req, res) => {
+    const { incidents } = req.app.locals;
+    const limit = parseInt(req.query.limit) || 20;
+    const incidentList = incidents.getIncidents(limit);
+    res.json({ incidents: incidentList, total: incidents.incidents.length });
+}));
+
+/**
+ * POST /api/incidents/:type - Report incident
+ */
+router.post('/incidents/:type', asyncHandler(async (req, res) => {
+    validateIncidentType(req.params.type);
+    const { incidents } = req.app.locals;
+
+    const incident = incidents.addIncident(req.params.type, req.body);
+    if (!incident) {
+        return res.status(400).json({ error: 'Failed to create incident' });
+    }
+
+    res.json({ accepted: true, incident });
+}));
+
+/**
+ * POST /api/recover - System recovery
+ */
+router.post('/recover', asyncHandler(async (req, res) => {
+    const { recover } = req.app.locals;
+    recover();
+    res.json({ accepted: true, message: 'Systems recovered to nominal state' });
+}));
+
+/**
+ * POST /api/emergency/:type - Dispatch emergency
+ */
+router.post('/emergency/:type', asyncHandler(async (req, res) => {
+    validateEmergencyType(req.params.type);
+    const { dispatchEmergency } = req.app.locals;
+    const { route, eta } = req.body;
+
+    const success = dispatchEmergency(req.params.type, route || 'north', eta || 15);
+    if (!success) {
+        return res.status(400).json({ error: 'Failed to dispatch emergency' });
+    }
+
+    res.json({ accepted: true });
+}));
+
+/**
+ * POST /api/emergency/cancel - Cancel current emergency
+ */
+router.post('/emergency/cancel', asyncHandler(async (req, res) => {
+    const { cancelEmergency } = req.app.locals;
+    cancelEmergency();
+    res.json({ accepted: true });
+}));
+
+/**
+ * GET /api/kpi - Get KPI statistics
+ */
+router.get('/kpi', asyncHandler(async (req, res) => {
+    const { junctions, incidents } = req.app.locals;
+    const db = require('../lib/database');
+
+    const kpi = {
+        junctions: Array.from(junctions.values()).map(j => ({
+            id: j.id,
+            ...j.getStatistics()
+        })),
+        incidents: incidents.getStatistics(),
+        weather: req.app.locals.weather?.getState() || null,
+        systemHealth: calculateSystemHealth(req.app.locals)
+    };
+
+    res.json(kpi);
+}));
+
+/**
+ * POST /api/weather - Force weather (testing)
+ */
+router.post('/weather', asyncHandler(async (req, res) => {
+    const { weather } = req.app.locals;
+    const { type } = req.body;
+
+    if (type) {
+        weather.forceWeather(type);
+    }
+
+    res.json({ accepted: true, weather: weather.getState() });
+}));
+
+/**
+ * GET /api/vehicles - List active vehicles
+ */
+router.get('/vehicles', asyncHandler(async (req, res) => {
+    const { vehicleSimulator } = req.app.locals;
+    const vehicles = vehicleSimulator.getActiveVehicles();
+    res.json({ vehicles, count: vehicles.length });
+}));
+
+/**
+ * Calculate overall system health
+ */
+function calculateSystemHealth(locals) {
+    const { incidents } = locals;
+    const anomalies = incidents.getAnomalyLevels();
+    const maxAnomaly = Math.max(...Object.values(anomalies));
+
+    let health = 100 - (maxAnomaly * 0.5);
+    health = Math.max(0, Math.min(100, health));
+
+    return {
+        score: Math.round(health),
+        level: health >= 80 ? 'STABLE' : health >= 60 ? 'DEGRADED' : 'CRITICAL',
+        anomalies: anomalies
+    };
+}
+
+module.exports = { router, errorHandler };

@@ -1,0 +1,188 @@
+# Sentinel-X Digital Twin Smart City
+# Configuration File - All settings centralized here
+
+server:
+  host: "0.0.0.0"
+  port: 3000
+  cors: true
+
+simulation:
+  tickRate: 1000              # ms between simulation updates
+  dayNightCycle: true        # Enable automatic day/night
+  randomEvents: true         # Random incidents and anomalies
+  startHour: 8               # Starting hour (0-23)
+  timeMultiplier: 60          # 1 real second = 60 simulated seconds
+
+# Traffic Signal Configuration (Tamil Nadu Standards)
+traffic:
+  # Phase Timing (Webster's Method base)
+  defaultPhaseDuration: 24    # Base green time in seconds
+  minPhaseDuration: 15       # G_min - minimum green (pedestrian clearance)
+  maxPhaseDuration: 60       # G_max - maximum green (prevent starvation)
+  yellowDuration: 3           # Amber phase
+  allRedDuration: 2           # Clearance interval
+
+  # Fair Dynamic Allocation Algorithm (FDAA)
+  fdaa:
+    enabled: true
+    kFactor: 2.0             # Queue-to-time conversion constant
+    enableCredits: true       # Priority credit system
+    creditDecay: 0.95        # Credit decay per cycle
+    skipPrevention: true      # Never skip a phase
+
+  # Vehicle Parameters
+  vehicle:
+    maxPerLane: 20           # Maximum vehicles in queue
+    saturationFlow: 1800     # Vehicles per hour per lane
+    arrivalRateBase: 1.0      # Base vehicle arrival multiplier
+
+  # Junction Configuration
+  junction:
+    type: "four_way"         # four_way, t_junction, roundabout
+    medianSeparated: true    # Median between directions
+
+# Emergency Vehicle Preemption (EVP)
+emergency:
+  enabled: true
+  minGreenDelay: 8           # Honor minimum green before preemption
+  priorityDuration: 24        # Green duration for emergency
+  clearanceDuration: 3        # All-red clearance
+
+  # Priority hierarchy (higher number = higher priority)
+  priorityLevels:
+    fire: 3
+    ambulance: 2
+    police: 1
+
+  # Sensor types for detection
+  sensors:
+    sirenDetection: true     # Acoustic siren detection
+    gpsPreemption: true      # V2I GPS communication
+    cameraDetection: true    # Video analytics
+
+# Vehicle Simulation
+vehicles:
+  spawnRate: 2               # Vehicles per second (average)
+  types:
+    - car
+    - bus
+    - truck
+    - motorcycle
+    - taxi
+    - delivery
+    - ev
+
+  speeds:
+    urban: 40               # km/h in urban areas
+    highway: 80              # km/h on highways
+    emergency: 60            # km/h for emergency vehicles
+
+  # Emergency vehicle spawn probability per hour
+  emergencySpawnRate: 0.5     # Average emergencies per hour
+
+# Multi-Junction Network
+junctions:
+  initial: ["J1"]             # Starting junctions
+  maxDistance: 1000          # Max distance between junctions (meters)
+
+# AI Prediction Engine
+ai:
+  enabled: true
+  predictionHorizon: 600     # Predict 10 minutes ahead (seconds)
+  learningRate: 0.01          # ML learning rate
+  historySize: 1000          # Historical data points to keep
+
+  # Prediction targets
+  predictions:
+    congestion: true
+    arrivalTime: true
+    occupancy: true
+    anomalies: true
+
+# Sensors Configuration
+sensors:
+  loopDetector:
+    enabled: true
+    accuracy: 0.95            # Detection accuracy
+
+  camera:
+    enabled: true
+    confidenceThreshold: 0.8  # Minimum confidence for detections
+
+  environmental:
+    reportInterval: 5000     # ms between reports
+
+# Weather System
+weather:
+  enabled: true
+  changeInterval: 300        # Seconds between weather changes
+  types:
+    - sunny
+    - cloudy
+    - rain
+    - fog
+    - storm
+
+  # Weather effects on traffic
+  effects:
+    sunny:
+      speedMultiplier: 1.0
+      accidentChance: 0.01
+    rain:
+      speedMultiplier: 0.8
+      accidentChance: 0.03
+    fog:
+      speedMultiplier: 0.6
+      accidentChance: 0.02
+    storm:
+      speedMultiplier: 0.5
+      accidentChance: 0.05
+
+# Parking System
+parking:
+  enabled: true
+  zones: 4                   # Number of parking zones
+  capacity: 50               # Spaces per zone
+  evCharging: 5             # EV charging stations per zone
+
+# Energy Management
+energy:
+  enabled: true
+  gridCapacity: 1000         # kW
+  streetLightPower: 0.1      # kW per light
+  buildingPowerBase: 10      # kW base per building
+  solarGeneration: true      # Simulate solar panels
+
+# IoT Integration (Phase 11)
+iot:
+  enabled: false              # Disabled until Phase 11
+  hardwareModeTimeout: 10000 # ms before reverting to simulation
+  mqtt:
+    broker: "mqtt://localhost:1883"
+    enabled: false
+  devices:
+    esp32:
+      telemetryInterval: 5000
+    esp32cam:
+      streamInterval: 1000
+
+# Database
+database:
+  type: "sqlite"             # sqlite or postgresql
+  path: "./data/sentinel.db"
+
+# Logging
+logging:
+  level: "info"             # debug, info, warn, error
+  file: "./logs/sentinel.log"
+  maxSize: "10M"
+  maxFiles: 5
+
+# KPI Tracking
+kpi:
+  intersectionDelay: true
+  queueLength: true
+  throughput: true
+  emergencyResponseTime: true
+  phaseStarvation: true
+  cycleFailureRate: true
