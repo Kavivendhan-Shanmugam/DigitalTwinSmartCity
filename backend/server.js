@@ -55,6 +55,7 @@ const { VehicleSimulator } = require('./modules/vehicles');
 const { TelemetrySimulator } = require('./modules/telemetry');
 const { IncidentManager } = require('./modules/incidents');
 const { WeatherSystem } = require('./modules/weather');
+const { SnapshotService } = require('./modules/system');
 
 // Import routes
 const { router: apiRouter } = require('./routes/api');
@@ -100,6 +101,17 @@ const telemetrySimulator = new TelemetrySimulator();
 const incidentManager = new IncidentManager();
 const weatherSystem = new WeatherSystem();
 
+// Initialize snapshot service
+const snapshotService = new SnapshotService({
+    trafficController,
+    emergencyDispatcher,
+    weatherSystem,
+    vehicleSimulator,
+    telemetrySimulator,
+    incidentManager,
+    serverStartTime: Date.now()
+});
+
 // Track multiple junctions (for future expansion)
 const junctions = new Map();
 junctions.set('J1', trafficController);
@@ -107,122 +119,6 @@ junctions.set('J1', trafficController);
 // ═══════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════
-
-/**
- * Build complete system snapshot for API responses
- */
-function buildSnapshot() {
-    const trafficState = trafficController.getState();
-    const emergencyState = emergencyDispatcher.getState();
-    const weatherState = weatherSystem.getState();
-    const vehicleStats = vehicleSimulator.getStatistics();
-    const telemetrySnapshot = telemetrySimulator.getSnapshot();
-    const anomalyLevels = incidentManager.getAnomalyLevels();
-
-    // Calculate risk levels
-    const airRisk = Math.max(0, Math.min(100, (telemetrySnapshot.environment.airQuality - 45) / 2.4));
-    const powerRisk = Math.max(0, Math.min(100, (telemetrySnapshot.power.gridLoad - 38) * 1.45));
-    const trafficRisk = Math.max(0, Math.min(100, (vehicleStats.queues ? Object.values(vehicleStats.queues).reduce((a, b) => a + b, 0) : 0) - 22) * 1.25);
-    const networkRisk = Math.max(0, Math.min(100, telemetrySnapshot.network.packetLoss * 3.3));
-
-    // Calculate sector health
-    const environmentHealth = Math.max(0, Math.min(100, 100 - airRisk * 0.7));
-    const powerHealth = Math.max(0, Math.min(100, 100 - powerRisk * 0.82));
-    const networkHealth = Math.max(0, Math.min(100, 100 - networkRisk * 0.84));
-
-    // Calculate threat level
-    const weightedThreat = airRisk * 0.30 + powerRisk * 0.24 + trafficRisk * 0.16 + networkRisk * 0.20;
-    const maxThreat = Math.max(airRisk, powerRisk, trafficRisk, networkRisk);
-    const threatScore = Math.round(weightedThreat * 0.55 + maxThreat * 0.45);
-
-    let threatLevel = 'NORMAL';
-    if (threatScore >= 80) threatLevel = 'CRITICAL';
-    else if (threatScore >= 60) threatLevel = 'HIGH';
-    else if (threatScore >= 38) threatLevel = 'MEDIUM';
-    else if (threatScore >= 26) threatLevel = 'LOW';
-
-    return {
-        // Telemetry data
-        environment: telemetrySnapshot.environment,
-        power: telemetrySnapshot.power,
-        traffic: {
-            density: Math.round(trafficController.calculateDensity()),
-            vehicles: vehicleStats.activeVehicles,
-            meanSpeed: 42,
-            junctionId: 'J1',
-            phaseScheme: 'sequential',
-            phase: trafficState.currentPhase,
-            phaseTimer: trafficState.phaseTimer,
-            mode: trafficState.mode,
-            signals: trafficState.signals,
-            armSignals: {
-                north: trafficController.getArmSignal('north'),
-                south: trafficController.getArmSignal('south'),
-                east: trafficController.getArmSignal('east'),
-                west: trafficController.getArmSignal('west')
-            },
-            activeMovements: trafficState.activeMovements,
-            lanes: { ...vehicleStats.queues },
-            maxPerLane: 20
-        },
-        network: telemetrySnapshot.network,
-        sectors: {
-            environment: Math.round(environmentHealth),
-            power: Math.round(powerHealth),
-            network: Math.round(networkHealth),
-            security: Math.round(Math.max(0, Math.min(100, 100 - threatScore * 0.8)))
-        },
-        risks: {
-            air: Math.round(airRisk),
-            power: Math.round(powerRisk),
-            traffic: Math.round(trafficRisk),
-            network: Math.round(networkRisk),
-            sensor: Math.round(Math.abs(telemetrySnapshot.environment.temperature - 30) * 6)
-        },
-        threat: {
-            score: threatScore,
-            level: threatLevel
-        },
-        cityHealth: Math.round((environmentHealth + powerHealth + networkHealth + (100 - threatScore * 0.8)) / 4),
-        incidents: incidentManager.getIncidents(12),
-        junctionState: {
-            junction_id: 'J1',
-            timestamp: Math.floor(Date.now() / 1000),
-            current_phase: trafficState.currentPhase,
-            phase_time_remaining: trafficState.phaseTimer,
-            signals: trafficState.signals,
-            pedestrian: { N_S_crossing: 'dont_walk', E_W_crossing: 'dont_walk' },
-            vehicle_counts: vehicleStats.queues,
-            active_movements: trafficState.activeMovements,
-            mode: trafficState.mode
-        },
-        nodes: telemetrySnapshot.nodes,
-        packets: Math.floor(Date.now() / 1000) + 18000,
-        uptimeSeconds: Math.floor((Date.now() - serverStartTime) / 1000),
-        mode: telemetrySnapshot.mode,
-        isNight: weatherSystem.isNight(),
-        lightingMode: getLightingMode(),
-        emergency: {
-            ...emergencyState,
-            etaSeconds: emergencyDispatcher.getETA(),
-            progress: emergencyDispatcher.getProgress(),
-            sensorConfirmed: emergencyState.stage === 'recovery'
-        },
-        weather: weatherState,
-        vehicles: vehicleStats,
-        serverTime: new Date().toISOString()
-    };
-}
-
-/**
- * Get current lighting mode
- */
-function getLightingMode() {
-    const env = process.env.LIGHTING_MODE;
-    if (env === 'FORCED ON') return 'FORCED ON';
-    if (env === 'FORCED OFF') return 'FORCED OFF';
-    return 'AUTO';
-}
 
 /**
  * Dispatch emergency vehicle
@@ -330,7 +226,7 @@ function simulationTick() {
 // ═══════════════════════════════════════════════════════════════════
 
 // Make modules available to routes
-app.locals.getSnapshot = buildSnapshot;
+app.locals.getSnapshot = () => snapshotService.getSnapshot();
 app.locals.junctions = junctions;
 app.locals.telemetry = telemetrySimulator;
 app.locals.incidents = incidentManager;
@@ -364,7 +260,7 @@ setupSocketHandlers(io, {
     emergency: emergencyDispatcher,
     vehicleSimulator,
     weather: weatherSystem,
-    getSnapshot: buildSnapshot,
+    getSnapshot: () => snapshotService.getSnapshot(),
     dispatchEmergency,
     recover,
     cancelEmergency
@@ -376,9 +272,6 @@ setupSocketHandlers(io, {
 
 const HOST = config.get('server.host', '0.0.0.0');
 const TICK_RATE = config.get('simulation.tickRate', 1000);
-
-// Server start time (for uptime calculation)
-const serverStartTime = Date.now();
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
