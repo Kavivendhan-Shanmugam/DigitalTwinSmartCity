@@ -101,6 +101,14 @@ const SIGNAL_PHASES = {
         duration: 2,
         extendable: false,
         next: 'PHASE_1'
+    },
+    // Emergency vehicle preemption phases (used during EVP sequence)
+    EMERGENCY_CLEAR: {
+        label: 'Emergency All-Red Clearance',
+        movements: [],
+        duration: 3,
+        extendable: false,
+        next: null  // Set dynamically by emergency dispatcher
     }
 };
 
@@ -341,6 +349,17 @@ class TrafficController {
     shouldAdvance() {
         // Manual hold mode
         if (this.mode === 'manual_override' && this.manualHold) {
+            return false;
+        }
+
+        // Emergency preempt mode: only advance when phase signals it
+        if (this.mode === 'emergency_preempt') {
+            // Emergency clearance phase: advance after duration
+            if (this.currentPhase === 'EMERGENCY_CLEAR') {
+                const phase = SIGNAL_PHASES[this.currentPhase];
+                return this.elapsed >= (phase?.duration || this.config.allRedDuration);
+            }
+            // During emergency preemption (priority phase): don't auto-advance, dispatcher controls timing
             return false;
         }
 

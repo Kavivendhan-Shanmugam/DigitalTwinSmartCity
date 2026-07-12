@@ -25,7 +25,7 @@ const EMERGENCY_STAGES = {
     MIN_GREEN: 'min_green',
     CLEARANCE: 'clearance',
     PRIORITY: 'priority',
-    RECOVERY: 'recovery'
+    RECOVERY_WAIT: 'recovery_wait'
 };
 
 class EmergencyDispatcher {
@@ -40,6 +40,7 @@ class EmergencyDispatcher {
             minGreenDelay: emergencyConfig.minGreenDelay || 8,
             priorityDuration: emergencyConfig.priorityDuration || 24,
             clearanceDuration: emergencyConfig.clearanceDuration || 3,
+            recoveryDuration: emergencyConfig.recoveryDuration || 2,  // All-red pause before resuming
             priorityLevels: emergencyConfig.priorityLevels || PRIORITY_LEVELS
         };
 
@@ -48,7 +49,7 @@ class EmergencyDispatcher {
         this.currentEmergency = null;
         this.emergencyQueue = [];
         this.stage = EMERGENCY_STAGES.IDLE;
-        this.stageStartTime = 0;
+        this.stageElapsed = 0;  // Accumulated delta time for stage
         this.preemptedPhase = null;
         this.preemptedElapsed = 0;
         this.resumePhase = null;
@@ -116,7 +117,7 @@ class EmergencyDispatcher {
         this.preemptedPhase = this.trafficController.currentPhase;
         this.preemptedElapsed = this.trafficController.elapsed;
         this.resumePhase = this.getNextGreenPhase(this.preemptedPhase);
-        this.stageStartTime = Date.now();
+        this.stageElapsed = 0;  // Reset stage timer
 
         // Check if we need to honor minimum green
         const minGreenRemaining = this.calculateMinGreenRemaining();
@@ -132,6 +133,7 @@ class EmergencyDispatcher {
             this.stage = EMERGENCY_STAGES.CLEARANCE;
             this.log.info('Starting clearance');
         }
+        // stageElapsed already reset to 0 above
 
         // Set traffic controller to emergency mode
         this.trafficController.setMode('emergency_preempt');
@@ -175,23 +177,23 @@ class EmergencyDispatcher {
             return;
         }
 
-        const stageElapsed = (Date.now() - this.stageStartTime) / 1000;
+        this.stageElapsed += deltaSeconds;
 
         switch (this.stage) {
             case EMERGENCY_STAGES.MIN_GREEN:
-                this.updateMinGreen(stageElapsed);
+                this.updateMinGreen(this.stageElapsed);
                 break;
 
             case EMERGENCY_STAGES.CLEARANCE:
-                this.updateClearance(stageElapsed);
+                this.updateClearance(this.stageElapsed);
                 break;
 
             case EMERGENCY_STAGES.PRIORITY:
-                this.updatePriority(stageElapsed);
+                this.updatePriority(this.stageElapsed);
                 break;
 
-            case EMERGENCY_STAGES.RECOVERY:
-                this.updateRecovery(stageElapsed);
+            case EMERGENCY_STAGES.RECOVERY_WAIT:
+                this.updateRecoveryWait(this.stageElapsed);
                 break;
         }
     }
@@ -229,16 +231,20 @@ class EmergencyDispatcher {
     updatePriority(stageElapsed) {
         if (stageElapsed >= this.config.priorityDuration) {
             this.log.info('Emergency vehicle cleared, starting recovery');
-            this.transitionTo(EMERGENCY_STAGES.RECOVERY);
-            this.trafficController.forcePhase('EMERGENCY_RECOVERY', this.config.clearanceDuration);
+            this.transitionTo(EMERGENCY_STAGES.RECOVERY_WAIT);
+            // Traffic controller is now PAUSED - no signal phase forced
+            // The dispatcher owns the recovery timing
         }
     }
 
     /**
-     * Update recovery stage
+     * Update recovery wait stage - dispatcher-owned state, not a signal phase
+     * Traffic controller is paused during this stage
      */
-    updateRecovery(stageElapsed) {
-        if (stageElapsed >= this.config.clearanceDuration) {
+    updateRecoveryWait(stageElapsed) {
+        if (stageElapsed >= this.config.recoveryDuration) {
+            // Resume the interrupted phase after the recovery pause
+            this.trafficController.resumeFromPhase(this.resumePhase);
             this.completeEmergency();
         }
     }
@@ -248,7 +254,7 @@ class EmergencyDispatcher {
      */
     transitionTo(stage) {
         this.stage = stage;
-        this.stageStartTime = Date.now();
+        this.stageElapsed = 0;  // Reset accumulated delta timer
     }
 
     /**

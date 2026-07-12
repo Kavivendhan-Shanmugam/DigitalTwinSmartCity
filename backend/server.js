@@ -253,7 +253,7 @@ app.use((err, req, res, next) => {
 // SOCKET.IO
 // ═══════════════════════════════════════════════════════════════════
 
-setupSocketHandlers(io, {
+const socketResult = setupSocketHandlers(io, {
     junctions,
     telemetry: telemetrySimulator,
     incidents: incidentManager,
@@ -265,6 +265,7 @@ setupSocketHandlers(io, {
     recover,
     cancelEmergency
 });
+const broadcastTimerHandle = socketResult?.broadcastTimer;
 
 // ═══════════════════════════════════════════════════════════════════
 // STARTUP
@@ -273,23 +274,66 @@ setupSocketHandlers(io, {
 const HOST = config.get('server.host', '0.0.0.0');
 const TICK_RATE = config.get('simulation.tickRate', 1000);
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-    log.info('SIGTERM received, shutting down...');
+// Timer handles for cleanup
+let simulationTimerHandle = null;
+let isShuttingDown = false;
+
+/**
+ * Graceful shutdown sequence
+ */
+function gracefulShutdown(signal) {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    log.info(`${signal} received, initiating graceful shutdown...`);
+
+    // Stop simulation timer
+    if (simulationTimerHandle) {
+        clearInterval(simulationTimerHandle);
+        simulationTimerHandle = null;
+        log.info('Simulation timer stopped');
+    }
+
+    // Stop Socket.IO broadcast timer
+    if (broadcastTimerHandle) {
+        clearInterval(broadcastTimerHandle);
+        log.info('Socket.IO broadcast timer stopped');
+    }
+
+    // Disconnect all Socket.IO clients
+    io.disconnectSockets(true);
+
+    // Close database connection
     db.close();
+
+    // Close HTTP server
     server.close(() => {
         log.info('Server closed');
         process.exit(0);
     });
+
+    // Force exit after timeout
+    setTimeout(() => {
+        log.warn('Forced exit after timeout');
+        process.exit(1);
+    }, 5000);
+}
+
+// Register shutdown handlers
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+// Register exception handlers
+process.on('uncaughtException', (error) => {
+    console.error('[FATAL] Uncaught Exception:', error);
+    log.error('Uncaught Exception', { error: error.message, stack: error.stack });
+    gracefulShutdown('uncaughtException');
 });
 
-process.on('SIGINT', () => {
-    log.info('SIGINT received, shutting down...');
-    db.close();
-    server.close(() => {
-        log.info('Server closed');
-        process.exit(0);
-    });
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('[FATAL] Unhandled Rejection:', reason);
+    log.error('Unhandled Rejection', { reason: String(reason) });
+    gracefulShutdown('unhandledRejection');
 });
 
 // Start server (with port availability check)
@@ -307,8 +351,8 @@ async function startServer() {
             database: db.initialized ? 'sqlite' : 'none'
         });
 
-        // Start simulation loop
-        setInterval(simulationTick, TICK_RATE);
+        // Start simulation loop and store timer handle
+        simulationTimerHandle = setInterval(simulationTick, TICK_RATE);
         log.info(`Simulation tick rate: ${TICK_RATE}ms`);
     });
 }

@@ -9,6 +9,7 @@ const { validateIncidentType, validateEmergencyType, validateSignalMode } = requ
  * Setup Socket.IO event handlers
  * @param {SocketIO.Server} io - Socket.IO server instance
  * @param {Object} locals - Application locals (modules)
+ * @returns {Object} Timer handle for broadcast interval
  */
 function setupSocketHandlers(io, locals) {
     const {
@@ -134,13 +135,13 @@ function setupSocketHandlers(io, locals) {
         });
     });
 
-    // Broadcast updates at configured interval
+    // Broadcast updates at configured interval and return timer handle
     const tickRate = parseInt(process.env.TICK_RATE) || 1000;
-    setInterval(() => {
+    const broadcastTimer = setInterval(() => {
         io.emit('cityData', getSnapshot());
     }, tickRate);
 
-    return io;
+    return { broadcastTimer };
 }
 
 module.exports = { setupSocketHandlers };

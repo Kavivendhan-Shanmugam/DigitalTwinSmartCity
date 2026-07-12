@@ -47,6 +47,7 @@ emergency:
   minGreenDelay: 8           # Honor minimum green before preemption
   priorityDuration: 24        # Green duration for emergency
   clearanceDuration: 3        # All-red clearance
+  recoveryDuration: 2          # Pause duration before resuming normal cycle
 
   # Priority hierarchy (higher number = higher priority)
   priorityLevels:

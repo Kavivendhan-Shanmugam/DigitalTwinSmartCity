@@ -125,3 +125,216 @@
 [2026-07-12T18:14:02.977Z] [INFO] [Emergency] Clearance complete, starting priority phase
 [2026-07-12T18:14:02.977Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
 [2026-07-12T18:14:27.139Z] [INFO] [Emergency] Emergency vehicle cleared, starting recovery
+[2026-07-12T18:21:57.457Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:21:57.457Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:21:57.457Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:21:57.458Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:21:57.459Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:21:57.460Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:21:57.460Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:21:57.471Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:21:57.472Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:21:57.472Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:25:02.733Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:25:02.734Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:25:02.734Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:25:02.734Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:25:02.735Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:25:02.735Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:25:02.735Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:25:02.747Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:25:02.747Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:25:02.748Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:25:20.956Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:25:20.957Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:25:20.957Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:25:20.957Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:25:20.958Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:25:20.958Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:25:20.958Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:25:52.356Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:25:52.357Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:25:52.357Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:25:52.357Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:25:52.359Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:25:52.359Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:25:52.360Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:26:18.276Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:26:18.276Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:26:18.277Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:26:18.277Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:26:18.278Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:26:18.279Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:26:18.279Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:26:47.430Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":17,"west":11},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:27:00.235Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:27:00.235Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:27:00.236Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:27:00.236Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:27:00.236Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:27:00.237Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:27:00.237Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:27:00.249Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:27:00.249Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:27:00.249Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:27:31.470Z] [INFO] [Incidents] Incident added {"id":1,"type":"accident","severity":"critical"}
+[2026-07-12T18:28:17.538Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:28:17.538Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:28:17.539Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:28:17.539Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:28:17.539Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:28:17.539Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:28:17.540Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:28:17.551Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:28:17.552Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:28:17.552Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:29:47.616Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:29:47.616Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:29:47.617Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:29:47.617Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:29:47.617Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:29:47.618Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:29:47.618Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:29:47.629Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:29:47.630Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:29:47.630Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:31:56.836Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:31:56.836Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:31:56.837Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:31:56.837Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:31:56.838Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:31:56.839Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:31:56.839Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:31:56.851Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:31:56.851Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:31:56.851Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:33:41.661Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":13,"west":10},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:33:44.754Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:33:44.755Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:33:44.755Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:33:44.755Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:33:44.756Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:33:44.756Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:33:44.756Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:34:19.961Z] [INFO] [Incidents] Incident added {"id":1,"type":"accident","severity":"critical"}
+[2026-07-12T18:35:26.483Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":17,"west":13},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:35:49.590Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:35:49.591Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:35:49.591Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:35:49.591Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:35:49.592Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:35:49.592Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:35:49.592Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:36:57.230Z] [INFO] [Weather] Weather changing {"from":"sunny","to":"fog"}
+[2026-07-12T18:37:11.341Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":16,"west":20},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:37:25.741Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:37:25.741Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:37:25.742Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:37:25.742Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:37:25.742Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:37:25.743Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:37:25.743Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:38:56.151Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:39:38.546Z] [INFO] [Incidents] Incident added {"id":2,"type":"network","severity":"high"}
+[2026-07-12T18:39:56.807Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:39:56.808Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:39:56.808Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:39:56.809Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:39:56.809Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:39:56.810Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:39:56.810Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:39:56.822Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:39:56.823Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:39:56.823Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:40:35.238Z] [INFO] [Emergency] Emergency dispatched {"id":1783881635238,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783881635238}
+[2026-07-12T18:40:35.240Z] [INFO] [Emergency] Starting clearance
+[2026-07-12T18:40:35.241Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-12T18:40:35.242Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA78","type":"ambulance","arm":"north"}
+[2026-07-12T18:40:35.243Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-12T18:40:39.126Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-12T18:40:39.127Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-12T18:41:03.304Z] [INFO] [Emergency] Emergency vehicle cleared, starting recovery
+[2026-07-12T18:41:03.311Z] [ERROR] [Server] Uncaught Exception {"error":"Invalid phase: EMERGENCY_RECOVERY","stack":"Error: Invalid phase: EMERGENCY_RECOVERY\n    at TrafficController.forcePhase (C:\\SmartCityTwin\\backend\\modules\\traffic\\controller.js:476:19)\n    at EmergencyDispatcher.updatePriority (C:\\SmartCityTwin\\backend\\modules\\emergency\\dispatcher.js:233:36)\n    at EmergencyDispatcher.update (C:\\SmartCityTwin\\backend\\modules\\emergency\\dispatcher.js:190:22)\n    at Timeout.simulationTick [as _onTimeout] (C:\\SmartCityTwin\\backend\\server.js:182:25)\n    at listOnTimeout (node:internal/timers:605:17)\n    at process.processTimers (node:internal/timers:541:7)"}
+[2026-07-12T18:41:03.312Z] [INFO] [Server] uncaughtException received, initiating graceful shutdown...
+[2026-07-12T18:41:03.313Z] [INFO] [Server] Simulation timer stopped
+[2026-07-12T18:41:03.313Z] [INFO] [Server] Socket.IO broadcast timer stopped
+[2026-07-12T18:41:08.331Z] [WARN] [Server] Forced exit after timeout
+[2026-07-12T18:45:39.184Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:45:39.184Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:45:39.185Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:45:39.185Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:45:39.185Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:45:39.186Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:45:39.186Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:45:39.198Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:45:39.198Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:45:39.199Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:45:41.606Z] [INFO] [Emergency] Emergency dispatched {"id":1783881941606,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783881941606}
+[2026-07-12T18:45:41.606Z] [INFO] [Emergency] Honoring minimum green {"remaining":6}
+[2026-07-12T18:45:41.607Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-12T18:45:41.607Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA8","type":"ambulance","arm":"north"}
+[2026-07-12T18:45:41.610Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-12T18:45:50.288Z] [INFO] [Emergency] Minimum green satisfied, starting clearance
+[2026-07-12T18:45:50.288Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":3}
+[2026-07-12T18:45:53.301Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":11,"east":9,"south":4,"west":12},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:45:53.302Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-12T18:45:53.302Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-12T18:47:04.558Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:47:04.559Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:47:04.559Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:47:04.560Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:47:04.561Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:47:04.561Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:47:04.561Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:47:04.573Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:47:04.574Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:47:04.574Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:47:07.169Z] [INFO] [Emergency] Emergency dispatched {"id":1783882027169,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783882027169}
+[2026-07-12T18:47:07.169Z] [INFO] [Emergency] Honoring minimum green {"remaining":6}
+[2026-07-12T18:47:07.169Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-12T18:47:07.170Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA7","type":"ambulance","arm":"north"}
+[2026-07-12T18:47:07.170Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-12T18:47:15.654Z] [INFO] [Emergency] Minimum green satisfied, starting clearance
+[2026-07-12T18:47:15.655Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":3}
+[2026-07-12T18:47:18.674Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":13,"east":10,"south":4,"west":11},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:47:18.674Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-12T18:47:18.675Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-12T18:50:12.591Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:50:12.592Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:50:12.592Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:50:12.592Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:50:12.594Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:50:12.594Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:50:12.594Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:51:48.487Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:51:48.487Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:51:48.488Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:51:48.488Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:51:48.488Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:51:48.488Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:51:48.489Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:53:20.811Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T18:53:20.811Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T18:53:20.812Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T18:53:20.812Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T18:53:20.813Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T18:53:20.814Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T18:53:20.814Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T18:53:20.826Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T18:53:20.826Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T18:53:20.826Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T18:53:23.956Z] [INFO] [Emergency] Emergency dispatched {"id":1783882403956,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783882403956}
+[2026-07-12T18:53:23.957Z] [INFO] [Emergency] Honoring minimum green {"remaining":5}
+[2026-07-12T18:53:23.957Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-12T18:53:23.957Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA7","type":"ambulance","arm":"north"}
+[2026-07-12T18:53:23.958Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-12T18:53:32.904Z] [INFO] [Emergency] Minimum green satisfied, starting clearance
+[2026-07-12T18:53:32.904Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":3}
+[2026-07-12T18:53:35.924Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":11,"east":11,"south":5,"west":9},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:53:35.924Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-12T18:53:35.924Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-12T18:54:00.081Z] [INFO] [Emergency] Emergency vehicle cleared, starting recovery
+[2026-07-12T18:54:00.081Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_RECOVERY","duration":3}
+[2026-07-12T18:54:02.097Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":17,"east":20,"south":17,"west":20},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T18:54:03.100Z] [INFO] [Emergency] Emergency sequence complete {"emergency":{"id":1783882403956,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783882403956},"resumedFrom":"PHASE_2"}
+[2026-07-12T18:54:03.101Z] [INFO] [Traffic:J1] Normal cycle resumed {"phase":"PHASE_2"}
