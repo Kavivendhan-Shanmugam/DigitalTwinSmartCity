@@ -338,3 +338,156 @@
 [2026-07-12T18:54:02.097Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":17,"east":20,"south":17,"west":20},"credits":{"north":0,"east":0,"south":0,"west":0}}
 [2026-07-12T18:54:03.100Z] [INFO] [Emergency] Emergency sequence complete {"emergency":{"id":1783882403956,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783882403956},"resumedFrom":"PHASE_2"}
 [2026-07-12T18:54:03.101Z] [INFO] [Traffic:J1] Normal cycle resumed {"phase":"PHASE_2"}
+[2026-07-12T19:21:24.819Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T19:21:24.820Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T19:21:24.820Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T19:21:24.821Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T19:21:24.821Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T19:21:24.821Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T19:21:24.822Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T19:21:24.837Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T19:21:24.838Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T19:21:24.838Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T19:21:52.872Z] [INFO] [Emergency] Emergency dispatched {"id":1783884112872,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783884112872}
+[2026-07-12T19:21:52.875Z] [INFO] [Emergency] Honoring minimum green {"remaining":7}
+[2026-07-12T19:21:52.876Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-12T19:21:52.877Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA73","type":"ambulance","arm":"north"}
+[2026-07-12T19:21:52.878Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-12T19:22:00.105Z] [INFO] [Emergency] Minimum green satisfied, starting clearance
+[2026-07-12T19:22:00.107Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":3}
+[2026-07-12T19:22:03.127Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":16,"west":20},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-12T19:22:03.127Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-12T19:22:03.128Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-12T19:22:27.263Z] [INFO] [Emergency] Emergency vehicle cleared, starting recovery
+[2026-07-12T19:22:29.280Z] [INFO] [Traffic:J1] Normal cycle resumed {"phase":"PHASE_3"}
+[2026-07-12T19:22:29.281Z] [INFO] [Emergency] Emergency sequence complete {"emergency":{"id":1783884112872,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783884112872},"resumedFrom":"PHASE_3"}
+[2026-07-12T19:22:29.281Z] [INFO] [Traffic:J1] Normal cycle resumed {"phase":"PHASE_3"}
+[2026-07-12T19:22:39.999Z] [INFO] [Incidents] Incident added {"id":2,"type":"gas","severity":"critical"}
+[2026-07-12T19:23:20.425Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"actuated","manualHold":false}
+[2026-07-12T19:23:21.646Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":13,"west":9},"credits":{"north":44.080000000000005,"east":44.080000000000005,"south":44.080000000000005,"west":44.080000000000005}}
+[2026-07-12T19:23:29.326Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"manual_override","manualHold":true}
+[2026-07-12T19:23:32.993Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"actuated","manualHold":false}
+[2026-07-12T19:24:32.977Z] [INFO] [Incidents] Incident added {"id":3,"type":"gas","severity":"critical"}
+[2026-07-12T19:24:34.434Z] [INFO] [Incidents] Incident added {"id":4,"type":"traffic","severity":"medium"}
+[2026-07-12T19:24:35.583Z] [INFO] [Incidents] Incident added {"id":5,"type":"network","severity":"high"}
+[2026-07-12T19:24:36.688Z] [INFO] [Incidents] Incident added {"id":6,"type":"power","severity":"high"}
+[2026-07-12T19:26:19.026Z] [INFO] [Incidents] Incident added {"id":7,"type":"accident","severity":"critical"}
+[2026-07-12T19:26:25.089Z] [INFO] [Weather] Weather changing {"from":"sunny","to":"rain"}
+[2026-07-12T19:27:31.590Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":18},"credits":{"north":44.080000000000005,"east":44.080000000000005,"south":44.080000000000005,"west":44.080000000000005}}
+[2026-07-12T19:27:51.760Z] [INFO] [Incidents] Incident added {"id":8,"type":"accident","severity":"critical"}
+[2026-07-12T19:28:09.924Z] [INFO] [Incidents] Incident added {"id":9,"type":"accident","severity":"critical"}
+[2026-07-12T19:29:46.749Z] [INFO] [Incidents] Incident added {"id":10,"type":"accident","severity":"critical"}
+[2026-07-12T19:29:53.798Z] [INFO] [Incidents] Incident added {"id":11,"type":"network","severity":"high"}
+[2026-07-12T19:30:52.258Z] [INFO] [Incidents] Incident added {"id":12,"type":"accident","severity":"critical"}
+[2026-07-12T19:31:25.491Z] [INFO] [Weather] Weather changing {"from":"rain","to":"fog"}
+[2026-07-12T19:31:41.630Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":44.080000000000005,"east":44.080000000000005,"south":44.080000000000005,"west":44.080000000000005}}
+[2026-07-12T19:34:50.258Z] [INFO] [Incidents] Incident added {"id":13,"type":"accident","severity":"critical"}
+[2026-07-12T19:35:11.418Z] [INFO] [Incidents] Incident added {"id":14,"type":"gas","severity":"critical"}
+[2026-07-12T19:35:51.739Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":44.080000000000005,"east":44.080000000000005,"south":44.080000000000005,"west":44.080000000000005}}
+[2026-07-12T19:36:26.044Z] [INFO] [Weather] Weather changing {"from":"fog","to":"sunny"}
+[2026-07-12T19:37:37.580Z] [INFO] [Incidents] Incident added {"id":15,"type":"accident","severity":"critical"}
+[2026-07-12T19:40:01.789Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":17},"credits":{"north":44.080000000000005,"east":44.080000000000005,"south":44.080000000000005,"west":44.080000000000005}}
+[2026-07-12T19:41:03.662Z] [INFO] [Server] SIGINT received, initiating graceful shutdown...
+[2026-07-12T19:41:03.663Z] [INFO] [Server] Simulation timer stopped
+[2026-07-12T19:41:03.663Z] [INFO] [Server] Socket.IO broadcast timer stopped
+[2026-07-12T19:41:03.668Z] [INFO] [Server] Server closed
+[2026-07-12T19:41:07.007Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-12T19:41:07.008Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-12T19:41:07.008Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-12T19:41:07.009Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-12T19:41:07.009Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-12T19:41:07.009Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-12T19:41:07.010Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-12T19:41:07.021Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-12T19:41:07.022Z] [INFO] [Server] Modules initialized: {"traffic":"J1","emergency":"enabled","vehicles":"active","telemetry":"simulation","weather":"sunny","database":"sqlite"}
+[2026-07-12T19:41:07.022Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-12T19:41:38.300Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"actuated","manualHold":false}
+[2026-07-12T19:41:58.016Z] [INFO] [Emergency] Emergency dispatched {"id":1783885318016,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783885318016}
+[2026-07-12T19:41:58.016Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-12T19:41:58.017Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":3}
+[2026-07-12T19:41:58.018Z] [INFO] [Emergency] Starting emergency all-red clearance
+[2026-07-12T19:41:58.019Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA88","type":"ambulance","arm":"north"}
+[2026-07-12T19:41:58.020Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-12T19:42:00.455Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-12T19:42:00.456Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-12T19:42:24.645Z] [INFO] [Emergency] Emergency vehicle cleared, starting recovery
+[2026-07-12T19:42:24.650Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":2}
+[2026-07-12T19:42:26.661Z] [INFO] [Emergency] Emergency sequence complete {"emergency":{"id":1783885318016,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1783885318016},"resumedFrom":"PHASE_3"}
+[2026-07-12T19:42:26.662Z] [INFO] [Traffic:J1] Normal cycle resumed {"phase":"PHASE_3"}
+[2026-07-12T19:43:25.070Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":17,"west":7},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:45:16.983Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":17,"west":12},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:46:07.364Z] [INFO] [Weather] Weather changing {"from":"sunny","to":"fog"}
+[2026-07-12T19:47:08.826Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:48:00.197Z] [INFO] [Incidents] Incident added {"id":2,"type":"accident","severity":"critical"}
+[2026-07-12T19:48:04.216Z] [INFO] [Incidents] Incident added {"id":3,"type":"accident","severity":"critical"}
+[2026-07-12T19:49:00.629Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:50:37.399Z] [INFO] [Incidents] Incident added {"id":4,"type":"accident","severity":"critical"}
+[2026-07-12T19:50:52.536Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":17},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:51:19.770Z] [INFO] [Incidents] Incident added {"id":5,"type":"accident","severity":"critical"}
+[2026-07-12T19:52:33.372Z] [INFO] [Incidents] Incident added {"id":6,"type":"accident","severity":"critical"}
+[2026-07-12T19:52:44.461Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":17},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:53:56.120Z] [INFO] [Incidents] Incident added {"id":7,"type":"accident","severity":"critical"}
+[2026-07-12T19:54:16.271Z] [INFO] [Incidents] Incident added {"id":8,"type":"accident","severity":"critical"}
+[2026-07-12T19:54:36.451Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:56:04.111Z] [INFO] [Incidents] Incident added {"id":9,"type":"accident","severity":"critical"}
+[2026-07-12T19:56:08.151Z] [INFO] [Weather] Weather changing {"from":"fog","to":"sunny"}
+[2026-07-12T19:56:28.366Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":15},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T19:57:11.827Z] [INFO] [Incidents] Incident added {"id":10,"type":"accident","severity":"critical"}
+[2026-07-12T19:58:20.482Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":17,"west":9},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:00:12.487Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":8},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:01:08.974Z] [INFO] [Weather] Weather changing {"from":"sunny","to":"fog"}
+[2026-07-12T20:02:04.341Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":19},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:02:52.718Z] [INFO] [Incidents] Incident added {"id":11,"type":"traffic","severity":"medium"}
+[2026-07-12T20:03:56.225Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":15,"west":20},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:05:48.123Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":19},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:07:24.783Z] [INFO] [Incidents] Incident added {"id":12,"type":"accident","severity":"critical"}
+[2026-07-12T20:07:39.881Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:08:18.134Z] [INFO] [Incidents] Incident added {"id":13,"type":"accident","severity":"critical"}
+[2026-07-12T20:09:31.659Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":19},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:11:09.283Z] [INFO] [Weather] Weather changing {"from":"fog","to":"sunny"}
+[2026-07-12T20:11:23.371Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":15},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:11:23.372Z] [INFO] [Incidents] Incident added {"id":14,"type":"accident","severity":"critical"}
+[2026-07-12T20:13:15.102Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":13},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:14:34.645Z] [INFO] [Incidents] Incident added {"id":15,"type":"accident","severity":"critical"}
+[2026-07-12T20:15:06.881Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":9},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:16:09.317Z] [INFO] [Weather] Weather changing {"from":"sunny","to":"fog"}
+[2026-07-12T20:16:31.474Z] [INFO] [Incidents] Incident added {"id":16,"type":"accident","severity":"critical"}
+[2026-07-12T20:16:58.664Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":18},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:18:50.317Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":20},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:20:42.068Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":20,"west":17},"credits":{"north":7.297727272727274,"east":14.034090909090908,"south":14.034090909090908,"west":14.034090909090908}}
+[2026-07-12T20:21:10.241Z] [INFO] [Weather] Weather changing {"from":"fog","to":"cloudy"}
+[2026-07-12T20:21:11.251Z] [ERROR] [Server] Uncaught Exception {"error":"Cannot read properties of undefined (reading 'description')","stack":"TypeError: Cannot read properties of undefined (reading 'description')\n    at WeatherSystem.getState (C:\\SmartCityTwin\\backend\\modules\\weather\\system.js:75:34)\n    at SnapshotService.getSnapshot (C:\\SmartCityTwin\\backend\\modules\\system\\snapshot.js:126:49)\n    at getSnapshot (C:\\SmartCityTwin\\backend\\server.js:269:40)\n    at Timeout._onTimeout (C:\\SmartCityTwin\\backend\\routes\\socket.js:142:29)\n    at listOnTimeout (node:internal/timers:605:17)\n    at process.processTimers (node:internal/timers:541:7)"}
+[2026-07-12T20:21:11.252Z] [INFO] [Server] uncaughtException received, initiating graceful shutdown...
+[2026-07-12T20:21:11.252Z] [INFO] [Server] Simulation timer stopped
+[2026-07-12T20:21:11.252Z] [INFO] [Server] Socket.IO broadcast timer stopped
+[2026-07-12T20:21:11.258Z] [INFO] [Server] Server closed
+[2026-07-16T08:04:25.409Z] [INFO] [Traffic:J1] Traffic controller initialized {"junctionId":"J1"}
+[2026-07-16T08:04:25.411Z] [INFO] [Emergency] Emergency dispatcher initialized
+[2026-07-16T08:04:25.411Z] [INFO] [Vehicles:J1] Vehicle simulator initialized {"junctionId":"J1"}
+[2026-07-16T08:04:25.414Z] [INFO] [Junctions] Junction registered {"id":"J1"}
+[2026-07-16T08:04:25.415Z] [INFO] [Telemetry] Telemetry simulator initialized
+[2026-07-16T08:04:25.415Z] [INFO] [Incidents] Incident manager initialized
+[2026-07-16T08:04:25.416Z] [INFO] [Weather] Weather system initialized {"weather":"sunny"}
+[2026-07-16T08:04:25.417Z] [INFO] [Snapshot] Snapshot service initialized
+[2026-07-16T08:04:25.441Z] [INFO] [Server] Sentinel-X Digital Twin ready at http://localhost:3000
+[2026-07-16T08:04:25.443Z] [INFO] [Server] Modules initialized: {"junctions":["J1"],"primaryJunction":"J1","emergency":"per-junction","vehicles":"per-junction","telemetry":"simulation","weather":"sunny","mqtt":{"enabled":false,"started":false,"connected":false,"broker":"mqtt://localhost:1883","clientId":"sentinel-x-backend","topics":{"telemetryPublish":"sentinel-x/telemetry","statusPublish":"sentinel-x/status","sensorSubscribe":["sentinel-x/sensors/+/telemetry","sentinel-x/sensors/+/data"]},"reconnectCount":0,"messagesReceived":0,"lastSensorAt":null,"lastPublishAt":null,"lastError":null},"database":"sqlite"}
+[2026-07-16T08:04:25.443Z] [INFO] [MQTT] MQTT integration disabled by YAML config
+[2026-07-16T08:04:25.444Z] [INFO] [Server] Simulation tick rate: 1000ms
+[2026-07-16T08:06:14.597Z] [INFO] [Traffic:J1] New cycle started {"junctionId":"J1","queues":{"north":20,"east":20,"south":12,"west":9},"credits":{"north":0,"east":0,"south":0,"west":0}}
+[2026-07-16T08:06:51.781Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"actuated","manualHold":false}
+[2026-07-16T08:06:58.309Z] [INFO] [Emergency] Emergency dispatched {"id":1784189218309,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1784189218309}
+[2026-07-16T08:06:58.310Z] [INFO] [Traffic:J1] Signal mode changed {"mode":"emergency_preempt","manualHold":false}
+[2026-07-16T08:06:58.311Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":3}
+[2026-07-16T08:06:58.312Z] [INFO] [Emergency] Starting emergency all-red clearance
+[2026-07-16T08:06:58.312Z] [INFO] [Vehicles:J1] Emergency vehicle spawned {"id":"EA157","type":"ambulance","arm":"north"}
+[2026-07-16T08:06:58.314Z] [INFO] [Incidents] Incident added {"id":1,"type":"medical","severity":"high"}
+[2026-07-16T08:07:01.059Z] [INFO] [Emergency] Clearance complete, starting priority phase
+[2026-07-16T08:07:01.061Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"PHASE_1","duration":24}
+[2026-07-16T08:07:25.263Z] [INFO] [Emergency] Emergency vehicle cleared, starting recovery
+[2026-07-16T08:07:25.265Z] [INFO] [Traffic:J1] Phase forced {"phaseName":"EMERGENCY_CLEAR","duration":2}
+[2026-07-16T08:07:27.279Z] [INFO] [Emergency] Emergency sequence complete {"emergency":{"id":1784189218309,"type":"ambulance","route":"north","eta":15,"priority":2,"dispatchedAt":1784189218309},"resumedFrom":"PHASE_3"}
+[2026-07-16T08:07:27.281Z] [INFO] [Traffic:J1] Normal cycle resumed {"phase":"PHASE_3"}
+[2026-07-16T08:07:31.544Z] [INFO] [Server] SIGINT received, initiating graceful shutdown...
+[2026-07-16T08:07:31.545Z] [INFO] [Server] Simulation timer stopped
+[2026-07-16T08:07:31.546Z] [INFO] [Server] Socket.IO broadcast timer stopped
+[2026-07-16T08:07:31.551Z] [INFO] [Server] Server closed

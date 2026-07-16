@@ -147,6 +147,18 @@ class SnapshotService {
 
         // Calculate individual risk scores for response
         const sensorRisk = Math.abs(telemetrySnapshot.environment.temperature - 30) * 6;
+        const emergencyProgressPercent = this.emergencyDispatcher.getProgress();
+        const emergencyRoute = emergencyState.route || emergencyState.currentEmergency?.route || null;
+        const emergencyType = emergencyState.type || emergencyState.currentEmergency?.type || null;
+        const emergencyEvent = {
+            active: emergencyState.active,
+            type: emergencyType,
+            approach_arm: emergencyRoute ? emergencyRoute.slice(0, 1).toUpperCase() : null,
+            route: emergencyRoute,
+            detected_at: emergencyState.currentEmergency?.dispatchedAt || null,
+            eta_seconds: this.emergencyDispatcher.getETA(),
+            cleared: emergencyState.stage === 'recovery_wait'
+        };
 
         return {
             // Telemetry data
@@ -157,7 +169,7 @@ class SnapshotService {
                 vehicles: vehicleStats.activeVehicles,
                 meanSpeed: 42,
                 junctionId: 'J1',
-                phaseScheme: 'sequential',
+                phaseScheme: trafficState.phaseScheme || 'sequential',
                 phase: trafficState.currentPhase,
                 phaseTimer: trafficState.phaseTimer,
                 mode: trafficState.mode,
@@ -195,13 +207,15 @@ class SnapshotService {
             junctionState: {
                 junction_id: 'J1',
                 timestamp: Math.floor(Date.now() / 1000),
+                phase_scheme: trafficState.phaseScheme || 'sequential',
                 current_phase: trafficState.currentPhase,
                 phase_time_remaining: trafficState.phaseTimer,
                 signals: trafficState.signals,
                 pedestrian: { N_S_crossing: 'dont_walk', E_W_crossing: 'dont_walk' },
                 vehicle_counts: vehicleStats.queues,
                 active_movements: trafficState.activeMovements,
-                mode: trafficState.mode
+                mode: trafficState.mode,
+                emergency_event: emergencyEvent
             },
             nodes: telemetrySnapshot.nodes,
             packets: Math.floor(Date.now() / 1000) + 18000,
@@ -212,8 +226,9 @@ class SnapshotService {
             emergency: {
                 ...emergencyState,
                 etaSeconds: this.emergencyDispatcher.getETA(),
-                progress: this.emergencyDispatcher.getProgress(),
-                sensorConfirmed: emergencyState.stage === 'recovery'
+                progress: emergencyProgressPercent / 100,
+                progressPercent: emergencyProgressPercent,
+                sensorConfirmed: emergencyState.stage === 'recovery_wait'
             },
             weather: weatherState,
             vehicles: vehicleStats,

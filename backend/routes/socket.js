@@ -13,6 +13,7 @@ const { validateIncidentType, validateEmergencyType, validateSignalMode } = requ
  */
 function setupSocketHandlers(io, locals) {
     const {
+        junctionManager,
         junctions,
         telemetry,
         incidents,
@@ -55,10 +56,12 @@ function setupSocketHandlers(io, locals) {
             try {
                 const type = data?.type || 'ambulance';
                 const route = data?.route || 'north';
+                const eta = data?.eta || 15;
+                const junctionId = data?.junctionId || junctionManager?.primaryJunctionId || 'J1';
                 validateEmergencyType(type);
-                dispatchEmergency(type, route);
+                dispatchEmergency(type, route, eta, junctionId);
                 io.emit('cityData', getSnapshot());
-                console.log(`[Socket] Emergency dispatched: ${type} via ${route}`);
+                console.log(`[Socket] Emergency dispatched: ${type} via ${route} at ${junctionId}`);
             } catch (err) {
                 socket.emit('error', { message: err.message });
             }
@@ -67,14 +70,18 @@ function setupSocketHandlers(io, locals) {
         // Set signal mode
         socket.on('setSignalMode', (data) => {
             try {
-                const { mode, manualHold = false } = data || {};
+                const { mode, manualHold = false, junctionId = junctionManager?.primaryJunctionId || 'J1' } = data || {};
                 validateSignalMode(mode);
 
-                const junction = junctions.get('J1');
+                const junction = junctionManager ? junctionManager.get(junctionId) : junctions.get(junctionId);
                 if (junction) {
-                    junction.setMode(mode, manualHold);
+                    if (junctionManager) {
+                        junctionManager.setSignalMode(junctionId, mode, manualHold);
+                    } else {
+                        junction.setMode(mode, manualHold);
+                    }
                     io.emit('cityData', getSnapshot());
-                    console.log(`[Socket] Signal mode: ${mode}`);
+                    console.log(`[Socket] Signal mode: ${mode} at ${junctionId}`);
                 }
             } catch (err) {
                 socket.emit('error', { message: err.message });
@@ -110,23 +117,36 @@ function setupSocketHandlers(io, locals) {
         // Request KPI update
         socket.on('requestKPI', () => {
             socket.emit('kpiUpdate', {
-                junctions: Array.from(junctions.values()).map(j => j.getStatistics()),
+                junctions: junctionManager
+                    ? junctionManager.getAllStatistics()
+                    : Array.from(junctions.values()).map(j => j.getStatistics()),
                 incidents: incidents.getStatistics(),
                 weather: weather?.getState(),
-                vehicles: vehicleSimulator?.getStatistics()
+                vehicles: junctionManager
+                    ? junctionManager.get(junctionManager.primaryJunctionId)?.vehicleSimulator.getStatistics()
+                    : vehicleSimulator?.getStatistics(),
+                allVehicles: junctionManager ? junctionManager.getActiveVehicles() : undefined
             });
         });
 
         // Request emergency status
-        socket.on('requestEmergency', () => {
-            socket.emit('emergencyStatus', emergency.getState());
+        socket.on('requestEmergency', (data) => {
+            try {
+                const junctionId = data?.junctionId || junctionManager?.primaryJunctionId || 'J1';
+                socket.emit('emergencyStatus', junctionManager
+                    ? junctionManager.getEmergencyState(junctionId)
+                    : emergency.getState());
+            } catch (err) {
+                socket.emit('error', { message: err.message });
+            }
         });
 
         // Cancel emergency
-        socket.on('cancelEmergency', () => {
-            cancelEmergency();
+        socket.on('cancelEmergency', (data) => {
+            const junctionId = data?.junctionId || junctionManager?.primaryJunctionId || 'J1';
+            cancelEmergency(junctionId);
             io.emit('cityData', getSnapshot());
-            console.log(`[Socket] Emergency cancelled`);
+            console.log(`[Socket] Emergency cancelled at ${junctionId}`);
         });
 
         // Disconnect handler

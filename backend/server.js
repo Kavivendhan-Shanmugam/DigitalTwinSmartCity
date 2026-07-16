@@ -49,13 +49,12 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 
 // Import our modules
-const { TrafficController } = require('./modules/traffic');
-const { EmergencyDispatcher } = require('./modules/emergency');
-const { VehicleSimulator } = require('./modules/vehicles');
+const { JunctionManager } = require('./modules/junctions/manager');
 const { TelemetrySimulator } = require('./modules/telemetry');
 const { IncidentManager } = require('./modules/incidents');
 const { WeatherSystem } = require('./modules/weather');
 const { SnapshotService } = require('./modules/system');
+const { MqttBrokerIntegration } = require('./modules/mqtt');
 
 // Import routes
 const { router: apiRouter } = require('./routes/api');
@@ -93,10 +92,15 @@ app.use(express.static(path.join(__dirname, '..', 'frontend')));
 // Initialize database
 db.initialize();
 
-// Initialize all modules
-const trafficController = new TrafficController('J1');
-const emergencyDispatcher = new EmergencyDispatcher(trafficController);
-const vehicleSimulator = new VehicleSimulator('J1');
+// Initialize junction runtime manager
+const junctionManager = new JunctionManager({ primaryJunctionId: 'J1' });
+junctionManager.registerInitial(config.get('junctions.initial', ['J1']));
+const primaryJunction = junctionManager.getPrimary();
+const trafficController = primaryJunction.trafficController;
+const emergencyDispatcher = primaryJunction.emergencyDispatcher;
+const vehicleSimulator = primaryJunction.vehicleSimulator;
+
+// Initialize global modules
 const telemetrySimulator = new TelemetrySimulator();
 const incidentManager = new IncidentManager();
 const weatherSystem = new WeatherSystem();
@@ -112,9 +116,13 @@ const snapshotService = new SnapshotService({
     serverStartTime: Date.now()
 });
 
-// Track multiple junctions (for future expansion)
-const junctions = new Map();
-junctions.set('J1', trafficController);
+const mqttIntegration = new MqttBrokerIntegration({
+    telemetrySimulator,
+    getSnapshot: () => snapshotService.getSnapshot()
+});
+
+// Backward-compatible traffic-controller map for older helpers.
+const junctions = junctionManager.controllers;
 
 // ═══════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
@@ -123,17 +131,15 @@ junctions.set('J1', trafficController);
 /**
  * Dispatch emergency vehicle
  */
-function dispatchEmergency(type, route) {
-    // Dispatch through emergency module
-    const result = emergencyDispatcher.dispatch(type, route, 15);
-
-    // Also spawn emergency vehicle
-    vehicleSimulator.spawnEmergencyVehicle(type, route);
+function dispatchEmergency(type, route, eta = 15, junctionId = junctionManager.primaryJunctionId) {
+    const result = junctionManager.dispatchEmergency(junctionId, type, route, eta);
 
     // Add incident
-    incidentManager.addIncident(type === 'ambulance' ? 'medical' : type === 'fire' ? 'fire' : 'police', {
-        junctionId: 'J1'
-    });
+    if (result) {
+        incidentManager.addIncident(type === 'ambulance' ? 'medical' : type === 'fire' ? 'fire' : 'police', {
+            junctionId
+        });
+    }
 
     return result;
 }
@@ -141,8 +147,8 @@ function dispatchEmergency(type, route) {
 /**
  * Cancel emergency
  */
-function cancelEmergency() {
-    emergencyDispatcher.cancel();
+function cancelEmergency(junctionId = junctionManager.primaryJunctionId) {
+    return junctionManager.cancelEmergency(junctionId);
 }
 
 /**
@@ -152,19 +158,8 @@ function recover() {
     // Clear anomalies
     incidentManager.clearAnomalies();
 
-    // Reset traffic to default
-    trafficController.setMode('fixed_time');
-    trafficController.resumeFromPhase('PHASE_1');
-
-    // Cancel any active emergency
-    emergencyDispatcher.cancel();
-
-    // Clear vehicle queues partially
-    for (const [id] of vehicleSimulator.vehicles) {
-        if (Math.random() > 0.5) {
-            vehicleSimulator.vehicles.delete(id);
-        }
-    }
+    // Reset all registered junctions
+    junctionManager.recoverAll();
 
     log.info('Systems recovered');
 }
@@ -175,23 +170,9 @@ function recover() {
 function simulationTick() {
     const deltaSeconds = 1; // 1 second per tick
 
-    // Update traffic signals
-    trafficController.update(deltaSeconds);
-
-    // Update emergency dispatcher
-    emergencyDispatcher.update(deltaSeconds);
-
-    // Update vehicle simulator with weather effects
+    // Update every registered junction with independent controllers/dispatchers
     const weatherEffects = weatherSystem.getEffectValues();
-    vehicleSimulator.setSignalState('north', trafficController.getArmSignal('north'));
-    vehicleSimulator.setSignalState('south', trafficController.getArmSignal('south'));
-    vehicleSimulator.setSignalState('east', trafficController.getArmSignal('east'));
-    vehicleSimulator.setSignalState('west', trafficController.getArmSignal('west'));
-    vehicleSimulator.update(deltaSeconds, weatherEffects.speedMultiplier);
-    vehicleSimulator.handleSpawning(deltaSeconds);
-
-    // Update queues in traffic controller
-    trafficController.updateQueues(vehicleSimulator.getQueueCounts());
+    junctionManager.updateAll(deltaSeconds, weatherEffects);
 
     // Update telemetry simulation
     telemetrySimulator.updateSimulation(deltaSeconds);
@@ -226,13 +207,20 @@ function simulationTick() {
 // ═══════════════════════════════════════════════════════════════════
 
 // Make modules available to routes
-app.locals.getSnapshot = () => snapshotService.getSnapshot();
+app.locals.getSnapshot = () => ({
+    ...snapshotService.getSnapshot(),
+    primaryJunctionId: junctionManager.primaryJunctionId,
+    junctions: junctionManager.getAllStatistics(),
+    mqtt: mqttIntegration.getState()
+});
+app.locals.junctionManager = junctionManager;
 app.locals.junctions = junctions;
 app.locals.telemetry = telemetrySimulator;
 app.locals.incidents = incidentManager;
 app.locals.emergency = emergencyDispatcher;
 app.locals.vehicleSimulator = vehicleSimulator;
 app.locals.weather = weatherSystem;
+app.locals.mqtt = mqttIntegration;
 app.locals.dispatchEmergency = dispatchEmergency;
 app.locals.cancelEmergency = cancelEmergency;
 app.locals.recover = recover;
@@ -254,13 +242,14 @@ app.use((err, req, res, next) => {
 // ═══════════════════════════════════════════════════════════════════
 
 const socketResult = setupSocketHandlers(io, {
+    junctionManager,
     junctions,
     telemetry: telemetrySimulator,
     incidents: incidentManager,
     emergency: emergencyDispatcher,
     vehicleSimulator,
     weather: weatherSystem,
-    getSnapshot: () => snapshotService.getSnapshot(),
+    getSnapshot: app.locals.getSnapshot,
     dispatchEmergency,
     recover,
     cancelEmergency
@@ -299,6 +288,9 @@ function gracefulShutdown(signal) {
         clearInterval(broadcastTimerHandle);
         log.info('Socket.IO broadcast timer stopped');
     }
+
+    // Stop MQTT integration
+    mqttIntegration.stop();
 
     // Disconnect all Socket.IO clients
     io.disconnectSockets(true);
@@ -343,13 +335,17 @@ async function startServer() {
     server.listen(PORT, HOST, () => {
         log.info(`Sentinel-X Digital Twin ready at http://localhost:${PORT}`);
         log.info('Modules initialized:', {
-            traffic: 'J1',
-            emergency: 'enabled',
-            vehicles: 'active',
+            junctions: junctionManager.getAllStatistics().map(j => j.id),
+            primaryJunction: junctionManager.primaryJunctionId,
+            emergency: 'per-junction',
+            vehicles: 'per-junction',
             telemetry: 'simulation',
             weather: weatherSystem.getState().type,
+            mqtt: mqttIntegration.getState(),
             database: db.initialized ? 'sqlite' : 'none'
         });
+
+        mqttIntegration.start();
 
         // Start simulation loop and store timer handle
         simulationTimerHandle = setInterval(simulationTick, TICK_RATE);

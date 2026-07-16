@@ -20,7 +20,7 @@ traffic:
   minPhaseDuration: 15       # G_min - minimum green (pedestrian clearance)
   maxPhaseDuration: 60       # G_max - maximum green (prevent starvation)
   yellowDuration: 3           # Amber phase
-  allRedDuration: 2           # Clearance interval
+  allRedDuration: 3           # Clearance interval
 
   # Fair Dynamic Allocation Algorithm (FDAA)
   fdaa:
@@ -39,7 +39,8 @@ traffic:
   # Junction Configuration
   junction:
     type: "four_way"         # four_way, t_junction, roundabout
-    medianSeparated: true    # Median between directions
+    phaseScheme: "sequential" # Safe default: one approach arm at a time
+    medianSeparated: false    # Median between directions
 
 # Emergency Vehicle Preemption (EVP)
 emergency:
@@ -161,6 +162,20 @@ iot:
   mqtt:
     broker: "mqtt://localhost:1883"
     enabled: false
+    clientId: "sentinel-x-backend"
+    username: null
+    password: null
+    reconnectPeriod: 3000    # ms between reconnect attempts
+    connectTimeout: 10000    # ms before connect attempt times out
+    publishInterval: 5000    # ms between telemetry publishes
+    qos: 0
+    retain: false
+    topics:
+      telemetryPublish: "sentinel-x/telemetry"
+      statusPublish: "sentinel-x/status"
+      sensorSubscribe:
+        - "sentinel-x/sensors/+/telemetry"
+        - "sentinel-x/sensors/+/data"
   devices:
     esp32:
       telemetryInterval: 5000

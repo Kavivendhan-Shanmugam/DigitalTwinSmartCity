@@ -36,10 +36,24 @@ const MOVEMENTS = {
     W_RIGHT: { arm: 'W', type: 'right', axis: 'EW' }
 };
 
+// Safe-default conflict matrix for Scheme A: only one approach arm can receive green
+// at a time. Movements from the same approach arm may run together.
+const CONFLICT_MATRIX = Object.fromEntries(
+    Object.keys(MOVEMENTS).map((movementA) => [
+        movementA,
+        Object.fromEntries(
+            Object.keys(MOVEMENTS).map((movementB) => [
+                movementB,
+                MOVEMENTS[movementA].arm !== MOVEMENTS[movementB].arm
+            ])
+        )
+    ])
+);
+
 // Signal phases with timings
 const SIGNAL_PHASES = {
     PHASE_1: {
-        label: 'North-South Straight/Left/Right',
+        label: 'North Arm - Straight/Left/Right',
         movements: ['N_STRAIGHT', 'N_LEFT', 'N_RIGHT'],
         baseDuration: 24,
         minDuration: 15,
@@ -50,12 +64,12 @@ const SIGNAL_PHASES = {
     CLEAR_1: {
         label: 'All-Red Clearance',
         movements: [],
-        duration: 2,
+        duration: 3,
         extendable: false,
         next: 'PHASE_2'
     },
     PHASE_2: {
-        label: 'East-West Straight/Left/Right',
+        label: 'East Arm - Straight/Left/Right',
         movements: ['E_STRAIGHT', 'E_LEFT', 'E_RIGHT'],
         baseDuration: 24,
         minDuration: 15,
@@ -66,12 +80,12 @@ const SIGNAL_PHASES = {
     CLEAR_2: {
         label: 'All-Red Clearance',
         movements: [],
-        duration: 2,
+        duration: 3,
         extendable: false,
         next: 'PHASE_3'
     },
     PHASE_3: {
-        label: 'South-North (Reverse)',
+        label: 'South Arm - Straight/Left/Right',
         movements: ['S_STRAIGHT', 'S_LEFT', 'S_RIGHT'],
         baseDuration: 24,
         minDuration: 15,
@@ -82,12 +96,12 @@ const SIGNAL_PHASES = {
     CLEAR_3: {
         label: 'All-Red Clearance',
         movements: [],
-        duration: 2,
+        duration: 3,
         extendable: false,
         next: 'PHASE_4'
     },
     PHASE_4: {
-        label: 'West-East (Reverse)',
+        label: 'West Arm - Straight/Left/Right',
         movements: ['W_STRAIGHT', 'W_LEFT', 'W_RIGHT'],
         baseDuration: 24,
         minDuration: 15,
@@ -98,7 +112,7 @@ const SIGNAL_PHASES = {
     CLEAR_4: {
         label: 'All-Red Clearance',
         movements: [],
-        duration: 2,
+        duration: 3,
         extendable: false,
         next: 'PHASE_1'
     },
@@ -124,7 +138,8 @@ class TrafficController {
             minPhaseDuration: trafficConfig.minPhaseDuration || 15,
             maxPhaseDuration: trafficConfig.maxPhaseDuration || 60,
             yellowDuration: trafficConfig.yellowDuration || 3,
-            allRedDuration: trafficConfig.allRedDuration || 2,
+            allRedDuration: trafficConfig.allRedDuration || 3,
+            phaseScheme: trafficConfig.junction?.phaseScheme || 'sequential',
             fdaa: trafficConfig.fdaa || {}
         };
 
@@ -147,7 +162,25 @@ class TrafficController {
         this.cycleStartTime = Date.now();
         this.greenTimesServed = { north: 0, east: 0, south: 0, west: 0 };
 
+        this.validatePhaseDesign();
         this.log.info('Traffic controller initialized', { junctionId });
+    }
+
+    /**
+     * Validate phase design against the conflict matrix
+     */
+    validatePhaseDesign() {
+        for (const [phaseName, phase] of Object.entries(SIGNAL_PHASES)) {
+            const movements = phase.movements || [];
+
+            for (let i = 0; i < movements.length; i += 1) {
+                for (let j = i + 1; j < movements.length; j += 1) {
+                    if (CONFLICT_MATRIX[movements[i]]?.[movements[j]]) {
+                        throw new Error(`Unsafe conflicting movements in ${phaseName}: ${movements[i]} and ${movements[j]}`);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -157,6 +190,7 @@ class TrafficController {
         return {
             junctionId: this.junctionId,
             currentPhase: this.currentPhase,
+            phaseScheme: this.config.phaseScheme,
             phaseTimer: this.getRemainingTime(),
             elapsed: this.elapsed,
             mode: this.mode,
@@ -171,11 +205,26 @@ class TrafficController {
      * Get remaining time in current phase
      */
     getRemainingTime() {
-        const phase = SIGNAL_PHASES[this.currentPhase];
+        const duration = this.getPhaseDuration(this.currentPhase);
+        return Math.max(0, duration - this.elapsed);
+    }
+
+    /**
+     * Get configured duration for a phase
+     */
+    getPhaseDuration(phaseName) {
+        const phase = SIGNAL_PHASES[phaseName];
         if (!phase) return 0;
 
-        const duration = this.adjustedTimings[this.currentPhase] || phase.baseDuration || phase.duration;
-        return Math.max(0, duration - this.elapsed);
+        if (this.adjustedTimings[phaseName] !== undefined) {
+            return this.adjustedTimings[phaseName];
+        }
+
+        if (phaseName?.startsWith('CLEAR')) {
+            return this.config.allRedDuration;
+        }
+
+        return phase.baseDuration || phase.duration || this.config.defaultPhaseDuration;
     }
 
     /**
@@ -184,7 +233,8 @@ class TrafficController {
     getSignalStates() {
         const signals = {};
         const currentPhaseData = SIGNAL_PHASES[this.currentPhase];
-        const isClearance = this.currentPhase.startsWith('CLEAR');
+        const isClearance = !currentPhaseData || currentPhaseData.movements.length === 0 || this.currentPhase.startsWith('CLEAR');
+        const remaining = this.getRemainingTime();
 
         for (const arm of TRAFFIC_ARMS) {
             const code = ARM_CODES[arm];
@@ -193,12 +243,13 @@ class TrafficController {
                 signals[code] = { straight: 'red', left: 'red', right: 'red' };
             } else {
                 const isGreen = currentPhaseData.movements.some(m => MOVEMENTS[m]?.arm === code);
-                const isYellow = !isGreen && this.wasGreenInPreviousPhase(arm);
+                const isYellow = isGreen && remaining <= this.config.yellowDuration;
+                const signal = isYellow ? 'yellow' : isGreen ? 'green' : 'red';
 
                 signals[code] = {
-                    straight: isGreen ? 'green' : isYellow ? 'yellow' : 'red',
-                    left: isGreen ? 'green' : isYellow ? 'yellow' : 'red',
-                    right: isGreen ? 'green' : isYellow ? 'yellow' : 'red'
+                    straight: signal,
+                    left: signal,
+                    right: signal
                 };
             }
         }
@@ -229,8 +280,9 @@ class TrafficController {
         const code = ARM_CODES[arm];
         const armSignals = signals[code];
 
-        if (armSignals.straight === 'green') return 'green';
-        if (armSignals.straight === 'yellow') return 'yellow';
+        if (!armSignals) return 'red';
+        if (Object.values(armSignals).includes('green')) return 'green';
+        if (Object.values(armSignals).includes('yellow')) return 'yellow';
         return 'red';
     }
 
@@ -352,20 +404,15 @@ class TrafficController {
             return false;
         }
 
-        // Emergency preempt mode: only advance when phase signals it
+        // Emergency preempt mode: dispatcher controls every transition
         if (this.mode === 'emergency_preempt') {
-            // Emergency clearance phase: advance after duration
-            if (this.currentPhase === 'EMERGENCY_CLEAR') {
-                const phase = SIGNAL_PHASES[this.currentPhase];
-                return this.elapsed >= (phase?.duration || this.config.allRedDuration);
-            }
-            // During emergency preemption (priority phase): don't auto-advance, dispatcher controls timing
+            // Dispatcher owns min-green, all-red clearance, priority green, and recovery timing.
             return false;
         }
 
         // Clearance phases always advance after duration
         if (this.currentPhase.startsWith('CLEAR')) {
-            return this.elapsed >= this.config.allRedDuration;
+            return this.elapsed >= this.getPhaseDuration(this.currentPhase);
         }
 
         // Get current phase data
@@ -373,7 +420,7 @@ class TrafficController {
         if (!phase) return true;
 
         // Use FDAA-adjusted timing if available
-        const duration = this.adjustedTimings[this.currentPhase] || phase.baseDuration || phase.duration;
+        const duration = this.getPhaseDuration(this.currentPhase);
 
         // Actuated mode: extend if vehicles still present
         if (this.mode === 'actuated' && phase.extendable) {
@@ -516,6 +563,7 @@ class TrafficController {
 
         this.currentPhase = phaseName;
         this.elapsed = 0;
+        delete this.adjustedTimings.EMERGENCY_CLEAR;
         this.mode = 'fixed_time';
         this.manualHold = false;
 
@@ -529,7 +577,7 @@ class TrafficController {
      */
     getStatistics() {
         const phase = SIGNAL_PHASES[this.currentPhase];
-        const greenArms = phase?.movements.map(m => CODE_TO_ARM[MOVEMENTS[m]?.arm]) || [];
+        const greenArms = [...new Set(phase?.movements.map(m => CODE_TO_ARM[MOVEMENTS[m]?.arm]) || [])];
 
         return {
             junctionId: this.junctionId,
@@ -559,6 +607,7 @@ module.exports = {
     TrafficController,
     SIGNAL_PHASES,
     MOVEMENTS,
+    CONFLICT_MATRIX,
     TRAFFIC_ARMS,
     ARM_CODES,
     CODE_TO_ARM

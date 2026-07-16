@@ -168,12 +168,37 @@ function formatMovementName(movement) {
 
 function formatEmergencyStage(stage) {
     const labels = {
+        detected: "EMERGENCY DETECTED",
         min_green: "MIN-GREEN HOLD",
+        clearance: "ALL-RED CLEARANCE",
         clear: "ALL-RED CLEARANCE",
         priority: "PRIORITY GREEN",
+        recovery_wait: "RECOVERY ALL-RED",
         recovery: "RECOVERY ALL-RED"
     };
     return labels[stage] || "EMERGENCY";
+}
+
+function emergencyRoute(emergency) {
+    return emergency?.route || emergency?.currentEmergency?.route || null;
+}
+
+function emergencyType(emergency) {
+    return emergency?.type || emergency?.currentEmergency?.type || null;
+}
+
+function isEmergencyPriority(emergency) {
+    return emergency?.active && emergency.stage === "priority";
+}
+
+function isEmergencyRecovery(emergency) {
+    return emergency?.stage === "recovery_wait" || emergency?.stage === "recovery";
+}
+
+function emergencyProgress(emergency) {
+    const raw = emergency?.stageProgress ?? emergency?.progress ?? 0;
+    const value = clampNumber(raw, 0, raw > 1 ? 100 : 1);
+    return value > 1 ? value / 100 : value;
 }
 
 function updateSignalPanel(traffic) {
@@ -277,7 +302,9 @@ function updateDashboard(data) {
     emergencyBanner.classList.toggle("active", emergency.active);
     if (emergency.active) {
         const emergencyStage = formatEmergencyStage(emergency.stage);
-        $("emergencyTitle").textContent = `${emergencyStage} / ${String(emergency.type).toUpperCase()} / ${String(emergency.route).toUpperCase()} CORRIDOR`;
+        const type = emergencyType(emergency) || "emergency";
+        const route = emergencyRoute(emergency) || "unknown";
+        $("emergencyTitle").textContent = `${emergencyStage} / ${String(type).toUpperCase()} / ${String(route).toUpperCase()} CORRIDOR`;
         $("emergencyEta").textContent = `ETA ${emergency.etaSeconds}s`;
     }
     $("packetCount").textContent = Math.round(data.packets).toString().padStart(6, "0");
@@ -1084,7 +1111,7 @@ class CityRenderer {
             const segment = segments[arm];
             const density = this.laneDensity(arm);
             const signal = aggregateArmSignal(traffic, arm);
-            const priority = emergency.active && traffic.phase === "EMERGENCY_PRIORITY" && arm === emergency.route;
+            const priority = isEmergencyPriority(emergency) && arm === emergencyRoute(emergency);
             const isClearing = signal === "green" || priority;
             const alpha = (isClearing ? 0.10 : 0.18) + density / 100 * (isClearing ? 0.28 : 0.44);
 
@@ -1176,18 +1203,18 @@ class CityRenderer {
 
         const ctx = this.context;
         const road = this.road;
-        const priority = state.data.traffic?.phase === "EMERGENCY_PRIORITY" || emergency.stage === "priority";
+        const priority = isEmergencyPriority(emergency);
         const color = priority ? "#41f3a4" : "#ffbf5a";
 
-        // Route geometry for each direction
+        // Route geometry follows the incoming approach arm toward the junction.
         const routeGeometry = {
-            east: [0, road.cy, this.width, road.cy],
-            west: [this.width, road.cy, 0, road.cy],
-            north: [road.cx, this.height, road.cx, 0],
-            south: [road.cx, 0, road.cx, this.height]
+            north: [road.cx, 0, road.cx, this.height],
+            east: [this.width, road.cy, 0, road.cy],
+            south: [road.cx, this.height, road.cx, 0],
+            west: [0, road.cy, this.width, road.cy]
         };
 
-        const route = routeGeometry[emergency.route] || routeGeometry.east;
+        const route = routeGeometry[emergencyRoute(emergency)] || routeGeometry.north;
 
         ctx.save();
         ctx.beginPath();
@@ -1331,34 +1358,32 @@ class CityRenderer {
     drawAmbulance() {
         const emergency = state.data.emergency;
         if (!emergency?.active) return;
-        if (emergency.stage === "recovery") return;
+        if (isEmergencyRecovery(emergency)) return;
 
         const ctx = this.context;
         const road = this.road;
-        const priority = state.data.traffic?.phase === "EMERGENCY_PRIORITY" || emergency.stage === "priority";
+        const priority = isEmergencyPriority(emergency);
+        const route = emergencyRoute(emergency) || "north";
 
-        // Calculate progress based on emergency stage timing
-        const liveProgress = priority && emergency.priorityStartedAt && emergency.durationSeconds
-            ? (Date.now() - emergency.priorityStartedAt) / (emergency.durationSeconds * 1000)
-            : emergency.progress || 0;
-        const progress = priority ? Math.max(0, Math.min(1, liveProgress)) : 0;
+        // Hold at the approach until priority green, then move through the corridor.
+        const progress = priority ? emergencyProgress(emergency) : 0;
 
         let x, y, width, height;
         width = 22;
         height = 10;
 
         // Position based on route direction
-        if (emergency.route === "west") {
+        if (route === "east") {
             x = 1010 - progress * 1040;
             y = road.cy - 5;
-        } else if (emergency.route === "north") {
-            x = road.cx - 5;
-            y = 630 - progress * 660;
-            width = 10;
-            height = 22;
-        } else if (emergency.route === "south") {
+        } else if (route === "north") {
             x = road.cx - 5;
             y = -10 + progress * 660;
+            width = 10;
+            height = 22;
+        } else if (route === "south") {
+            x = road.cx - 5;
+            y = 630 - progress * 660;
             width = 10;
             height = 22;
         } else {

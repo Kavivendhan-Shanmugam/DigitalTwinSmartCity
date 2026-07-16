@@ -44,28 +44,46 @@ router.get('/status', asyncHandler(async (req, res) => {
  * GET /api/junctions - List all junctions
  */
 router.get('/junctions', asyncHandler(async (req, res) => {
-    const { junctions } = req.app.locals;
-    const junctionList = Array.from(junctions.values()).map(j => ({
-        id: j.id,
-        name: j.name,
-        status: 'online',
-        ...j.getStatistics()
-    }));
+    const { junctionManager, junctions } = req.app.locals;
+    const junctionList = junctionManager
+        ? junctionManager.getAllStatistics()
+        : Array.from(junctions.values()).map(j => ({
+            id: j.id,
+            name: j.name,
+            status: 'online',
+            ...j.getStatistics()
+        }));
     res.json({ junctions: junctionList });
+}));
+
+/**
+ * POST /api/junctions - Register a junction dynamically
+ */
+router.post('/junctions', asyncHandler(async (req, res) => {
+    const { id, ...options } = req.body || {};
+    validateJunctionId(id);
+
+    const { junctionManager } = req.app.locals;
+    const junction = junctionManager.registerJunction(id, options);
+
+    res.status(201).json({
+        accepted: true,
+        junction: junctionManager.getJunctionState(junction.id)
+    });
 }));
 
 /**
  * GET /api/junctions/:id - Single junction state
  */
 router.get('/junctions/:id', asyncHandler(async (req, res) => {
-    const { junctions } = req.app.locals;
-    const junction = junctions.get(req.params.id);
+    const { junctionManager, junctions } = req.app.locals;
+    const junction = junctionManager ? junctionManager.get(req.params.id) : junctions.get(req.params.id);
 
     if (!junction) {
         return res.status(404).json({ error: 'Junction not found' });
     }
 
-    res.json(junction.getState());
+    res.json(junctionManager ? junctionManager.getJunctionState(req.params.id) : junction.getState());
 }));
 
 /**
@@ -73,17 +91,32 @@ router.get('/junctions/:id', asyncHandler(async (req, res) => {
  */
 router.post('/junctions/:id/mode', asyncHandler(async (req, res) => {
     const { mode, manualHold = false } = req.body;
-    const { junctions } = req.app.locals;
-    const junction = junctions.get(req.params.id);
+    const { junctionManager, junctions } = req.app.locals;
+    const junction = junctionManager ? junctionManager.get(req.params.id) : junctions.get(req.params.id);
 
     if (!junction) {
         return res.status(404).json({ error: 'Junction not found' });
     }
 
     validateSignalMode(mode);
-    junction.setMode(mode, manualHold);
+    if (junctionManager) {
+        junctionManager.setSignalMode(req.params.id, mode, manualHold);
+    } else {
+        junction.setMode(mode, manualHold);
+    }
 
-    res.json({ accepted: true, junctionState: junction.getState() });
+    res.json({
+        accepted: true,
+        junctionState: junctionManager ? junctionManager.getJunctionState(req.params.id) : junction.getState()
+    });
+}));
+
+/**
+ * GET /api/mqtt - MQTT broker integration status
+ */
+router.get('/mqtt', asyncHandler(async (req, res) => {
+    const mqtt = req.app.locals.mqtt;
+    res.json(mqtt ? mqtt.getState() : { enabled: false, started: false, connected: false });
 }));
 
 /**
@@ -145,19 +178,39 @@ router.post('/recover', asyncHandler(async (req, res) => {
 }));
 
 /**
+ * POST /api/junctions/:id/emergency/:type - Dispatch emergency to a specific junction
+ */
+router.post('/junctions/:id/emergency/:type', asyncHandler(async (req, res) => {
+    validateEmergencyType(req.params.type);
+    const { dispatchEmergency, junctionManager } = req.app.locals;
+    const { route, eta } = req.body || {};
+
+    if (!junctionManager.get(req.params.id)) {
+        return res.status(404).json({ error: 'Junction not found' });
+    }
+
+    const success = dispatchEmergency(req.params.type, route || 'north', eta || 15, req.params.id);
+    if (!success) {
+        return res.status(400).json({ error: 'Failed to dispatch emergency' });
+    }
+
+    res.json({ accepted: true, junctionId: req.params.id });
+}));
+
+/**
  * POST /api/emergency/:type - Dispatch emergency
  */
 router.post('/emergency/:type', asyncHandler(async (req, res) => {
     validateEmergencyType(req.params.type);
     const { dispatchEmergency } = req.app.locals;
-    const { route, eta } = req.body;
+    const { route, eta, junctionId } = req.body || {};
 
-    const success = dispatchEmergency(req.params.type, route || 'north', eta || 15);
+    const success = dispatchEmergency(req.params.type, route || 'north', eta || 15, junctionId || 'J1');
     if (!success) {
         return res.status(400).json({ error: 'Failed to dispatch emergency' });
     }
 
-    res.json({ accepted: true });
+    res.json({ accepted: true, junctionId: junctionId || 'J1' });
 }));
 
 /**
@@ -165,22 +218,24 @@ router.post('/emergency/:type', asyncHandler(async (req, res) => {
  */
 router.post('/emergency/cancel', asyncHandler(async (req, res) => {
     const { cancelEmergency } = req.app.locals;
-    cancelEmergency();
-    res.json({ accepted: true });
+    const { junctionId } = req.body || {};
+    const accepted = cancelEmergency(junctionId || 'J1');
+    res.json({ accepted });
 }));
 
 /**
  * GET /api/kpi - Get KPI statistics
  */
 router.get('/kpi', asyncHandler(async (req, res) => {
-    const { junctions, incidents } = req.app.locals;
-    const db = require('../lib/database');
+    const { junctionManager, junctions, incidents } = req.app.locals;
 
     const kpi = {
-        junctions: Array.from(junctions.values()).map(j => ({
-            id: j.id,
-            ...j.getStatistics()
-        })),
+        junctions: junctionManager
+            ? junctionManager.getAllStatistics()
+            : Array.from(junctions.values()).map(j => ({
+                id: j.id,
+                ...j.getStatistics()
+            })),
         incidents: incidents.getStatistics(),
         weather: req.app.locals.weather?.getState() || null,
         systemHealth: calculateSystemHealth(req.app.locals)
@@ -207,8 +262,14 @@ router.post('/weather', asyncHandler(async (req, res) => {
  * GET /api/vehicles - List active vehicles
  */
 router.get('/vehicles', asyncHandler(async (req, res) => {
-    const { vehicleSimulator } = req.app.locals;
-    const vehicles = vehicleSimulator.getActiveVehicles();
+    const { junctionManager, vehicleSimulator } = req.app.locals;
+    if (junctionManager && req.query.junctionId && !junctionManager.get(req.query.junctionId)) {
+        return res.status(404).json({ error: 'Junction not found' });
+    }
+
+    const vehicles = junctionManager
+        ? junctionManager.getActiveVehicles(req.query.junctionId || null)
+        : vehicleSimulator.getActiveVehicles();
     res.json({ vehicles, count: vehicles.length });
 }));
 
