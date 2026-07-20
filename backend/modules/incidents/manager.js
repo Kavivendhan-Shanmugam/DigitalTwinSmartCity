@@ -56,6 +56,12 @@ const INCIDENT_DEFINITIONS = {
         title: 'Police Activity',
         message: 'Police presence reported in sector.',
         sector: 'security'
+    },
+    sensor: {
+        severity: 'high',
+        title: 'Camera Sensor Fault',
+        message: 'Video analytics visibility drop detected; fallback mode enabled.',
+        sector: 'security'
     }
 };
 
@@ -73,7 +79,8 @@ class IncidentManager {
             gas: 0,
             power: 0,
             traffic: 0,
-            network: 0
+            network: 0,
+            sensor: 0
         };
 
         this.log.info('Incident manager initialized');
@@ -194,9 +201,13 @@ class IncidentManager {
             gas: 0,
             power: 0,
             traffic: 0,
-            network: 0
+            network: 0,
+            sensor: 0
         };
-        this.log.info('All anomalies cleared');
+        this.incidents.forEach(i => {
+            i.resolved = true;
+        });
+        this.log.info('All anomalies and incidents cleared/resolved');
     }
 
     /**
@@ -216,7 +227,8 @@ class IncidentManager {
                 gas: this.incidents.filter(i => i.type === 'gas').length,
                 power: this.incidents.filter(i => i.type === 'power').length,
                 traffic: this.incidents.filter(i => i.type === 'traffic').length,
-                network: this.incidents.filter(i => i.type === 'network').length
+                network: this.incidents.filter(i => i.type === 'network').length,
+                sensor: this.incidents.filter(i => i.type === 'sensor').length
             }
         };
     }

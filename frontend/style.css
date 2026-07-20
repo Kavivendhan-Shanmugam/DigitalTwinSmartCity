@@ -663,6 +663,7 @@ h2 {
 
 .command-grid button:hover { color: var(--red); background: rgba(255,65,97,.06); border-color: rgba(255,65,97,.4); }
 .command-grid button span { margin-right: 5px; color: var(--red); }
+.command-grid button.span-all { grid-column: span 2; }
 .restore-button { width: 100%; margin-top: 6px; color: var(--green); border-color: rgba(65,243,164,.25); }
 .restore-button:hover { color: #dffff0; background: rgba(65,243,164,.08); border-color: rgba(65,243,164,.48); }
 

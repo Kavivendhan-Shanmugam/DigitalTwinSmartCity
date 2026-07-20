@@ -146,7 +146,10 @@ class SnapshotService {
         const cityHealth = Math.round((environmentHealth + powerHealth + networkHealth + this.calculateHealth(threat.score * 0.8)) / 4);
 
         // Calculate individual risk scores for response
-        const sensorRisk = Math.abs(telemetrySnapshot.environment.temperature - 30) * 6;
+        const sensorRisk = Math.max(
+            Math.abs(telemetrySnapshot.environment.temperature - 30) * 6,
+            anomalyLevels.sensor || 0
+        );
         const emergencyProgressPercent = this.emergencyDispatcher.getProgress();
         const emergencyRoute = emergencyState.route || emergencyState.currentEmergency?.route || null;
         const emergencyType = emergencyState.type || emergencyState.currentEmergency?.type || null;

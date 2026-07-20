@@ -55,6 +55,7 @@ const { IncidentManager } = require('./modules/incidents');
 const { WeatherSystem } = require('./modules/weather');
 const { SnapshotService } = require('./modules/system');
 const { MqttBrokerIntegration } = require('./modules/mqtt');
+const { AiDecisionEngine } = require('./modules/ai');
 
 // Import routes
 const { router: apiRouter } = require('./routes/api');
@@ -104,6 +105,13 @@ const vehicleSimulator = primaryJunction.vehicleSimulator;
 const telemetrySimulator = new TelemetrySimulator();
 const incidentManager = new IncidentManager();
 const weatherSystem = new WeatherSystem();
+
+const aiDecisionEngine = new AiDecisionEngine({
+    junctionManager,
+    telemetrySimulator,
+    incidentManager,
+    weatherSystem
+});
 
 // Initialize snapshot service
 const snapshotService = new SnapshotService({
@@ -161,6 +169,9 @@ function recover() {
     // Reset all registered junctions
     junctionManager.recoverAll();
 
+    // Trigger AI Emergency Recovery Boost (Case 50)
+    aiDecisionEngine.triggerRecoveryBoost(300);
+
     log.info('Systems recovered');
 }
 
@@ -179,6 +190,9 @@ function simulationTick() {
 
     // Update weather
     weatherSystem.update(deltaSeconds);
+
+    // Update AI Decision Engine
+    aiDecisionEngine.update(deltaSeconds);
 
     // Decay anomaly levels
     incidentManager.decayAnomalies(0.965);

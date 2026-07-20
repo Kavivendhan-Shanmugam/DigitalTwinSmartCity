@@ -95,7 +95,7 @@ function validateTelemetry(data) {
  * Validate incident type
  */
 function validateIncidentType(type) {
-    const validTypes = ['gas', 'power', 'traffic', 'network', 'accident', 'fire', 'medical', 'police'];
+    const validTypes = ['gas', 'power', 'traffic', 'network', 'accident', 'fire', 'medical', 'police', 'sensor'];
     if (!validTypes.includes(type)) {
         throw new ValidationError(`Invalid incident type. Must be one of: ${validTypes.join(', ')}`, 'type');
     }

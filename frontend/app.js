@@ -483,10 +483,10 @@ class CityRenderer {
         // SIGNAL POSTS - Traffic light positions at stop lines
         // ═══════════════════════════════════════════════════════
         this.signalPosts = [
-            { x: 470, y: 225, arm: "north" },  // North signal - above intersection
-            { x: 575, y: 290, arm: "east" },   // East signal - right of intersection
-            { x: 530, y: 395, arm: "south" },  // South signal - below intersection
-            { x: 425, y: 330, arm: "west" }    // West signal - left of intersection
+            { x: 470, y: 395, arm: "north" },  // North signal - far side of intersection (below)
+            { x: 425, y: 290, arm: "east" },   // East signal - far side of intersection (left)
+            { x: 530, y: 225, arm: "south" },  // South signal - far side of intersection (above)
+            { x: 575, y: 330, arm: "west" }    // West signal - far side of intersection (right)
         ];
 
         // ═══════════════════════════════════════════════════════
@@ -1349,6 +1349,15 @@ class CityRenderer {
                 ctx.fill();
                 ctx.shadowBlur = 0;
             });
+
+            // Sensor fault warning indicator
+            const isSensorFaultActive = state.data.incidents?.some(i => i.type === 'sensor' && !i.resolved);
+            if (post.arm === "west" && isSensorFaultActive) {
+                ctx.fillStyle = "#ff4161";
+                ctx.font = "bold 8px Consolas, monospace";
+                ctx.textAlign = "center";
+                ctx.fillText("⚠️", post.x - 12, post.y + 3);
+            }
         });
     }
 

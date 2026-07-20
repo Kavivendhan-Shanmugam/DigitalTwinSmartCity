@@ -40,6 +40,7 @@ class JunctionManager {
         const trafficController = new TrafficController(junctionId);
         const emergencyDispatcher = new EmergencyDispatcher(trafficController);
         const vehicleSimulator = new VehicleSimulator(junctionId);
+        emergencyDispatcher.vehicleSimulator = vehicleSimulator;
 
         const record = {
             id: junctionId,

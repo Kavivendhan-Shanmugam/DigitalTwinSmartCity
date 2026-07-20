@@ -157,6 +157,9 @@ class TrafficController {
 
         // Adjusted timings from FDAA
         this.adjustedTimings = {};
+        
+        // Fallback phases set for sensor failures
+        this.fallbackPhases = new Set();
 
         // Track green times served
         this.cycleStartTime = Date.now();
@@ -197,7 +200,17 @@ class TrafficController {
             queues: { ...this.queues },
             credits: { ...this.credits },
             signals: this.getSignalStates(),
-            activeMovements: this.getActiveMovements()
+            activeMovements: this.getActiveMovements(),
+            fallbackPhases: Array.from(this.fallbackPhases),
+            config: {
+                minPhaseDuration: this.config.minPhaseDuration,
+                maxPhaseDuration: this.config.maxPhaseDuration,
+                yellowDuration: this.config.yellowDuration,
+                allRedDuration: this.config.allRedDuration,
+                fdaa: {
+                    enabled: this.config.fdaa.enabled
+                }
+            }
         };
     }
 
@@ -298,6 +311,46 @@ class TrafficController {
     }
 
     /**
+     * Compute optimal cycle length using Webster's Method adaptation
+     * C_opt = (1.5 * L + 5) / (1 - Y)
+     */
+    calculateWebstersCycleLength() {
+        const s = this.config.fdaa.saturationFlow || 1800; // saturation flow (default 1800)
+        const startupLostTime = 2.0; // 2 seconds startup loss per phase
+        const totalClearance = 4 * this.config.allRedDuration; // total all-red/yellow clearance time
+        const L = (4 * startupLostTime) + totalClearance; // total lost time (e.g., 20s)
+
+        const phaseMapping = {
+            'PHASE_1': 'north',
+            'PHASE_2': 'east',
+            'PHASE_3': 'south',
+            'PHASE_4': 'west'
+        };
+
+        let Y = 0;
+        for (const [phase, arm] of Object.entries(phaseMapping)) {
+            // If the phase is in fallback (degraded sensor), we use a baseline queue size (e.g. 5) as proxy demand
+            const queue = this.fallbackPhases.has(phase) ? 5 : (this.queues[arm] || 0);
+            
+            // Flow estimation: q = max(100, queue * 150) vehicles/hour
+            const q = Math.max(100, queue * 150);
+            const y_i = q / s;
+            Y += y_i;
+        }
+
+        // Limit Y to prevent division by zero or extremely high/negative cycle lengths
+        Y = Math.min(0.85, Y);
+
+        let C_opt = (1.5 * L + 5) / (1 - Y);
+
+        // Constrain to Tamil Nadu standards (60s to 150s)
+        C_opt = Math.max(60, Math.min(C_opt, 150));
+
+        this.log.debug("Webster's optimal cycle length calculated", { Y, L, C_opt });
+        return Math.round(C_opt);
+    }
+
+    /**
      * Calculate dynamic timing using FDAA
      * Fair Dynamic Allocation Algorithm
      *
@@ -328,9 +381,14 @@ class TrafficController {
         // Step 1: Calculate requested times including credits
         const requestedTimes = {};
         for (const [phase, arm] of Object.entries(phaseMapping)) {
-            const queue = this.queues[arm] || 0;
-            const credit = fdaaConfig.enableCredits ? (this.credits[arm] || 0) : 0;
-            requestedTimes[phase] = (queue * kFactor) + credit;
+            if (this.fallbackPhases.has(phase)) {
+                // If North (PHASE_1) has an accident, cap to 20s; otherwise use 30s camera fault fallback
+                requestedTimes[phase] = (phase === 'PHASE_1') ? 20 : 30;
+            } else {
+                const queue = this.queues[arm] || 0;
+                const credit = fdaaConfig.enableCredits ? (this.credits[arm] || 0) : 0;
+                requestedTimes[phase] = (queue * kFactor) + credit;
+            }
         }
 
         // Step 2: Apply min/max constraints
@@ -339,9 +397,9 @@ class TrafficController {
             constrainedTimes[phase] = Math.max(G_min, Math.min(time, G_max));
         }
 
-        // Step 3: Calculate total and adjust
+        // Step 3: Calculate total and adjust using Webster's cycle time
         const totalRequested = Object.values(constrainedTimes).reduce((a, b) => a + b, 0);
-        const baseTotal = this.config.defaultPhaseDuration * 4;
+        const baseTotal = this.calculateWebstersCycleLength();
 
         this.adjustedTimings = { ...constrainedTimes };
 
@@ -349,7 +407,7 @@ class TrafficController {
         if (totalRequested > baseTotal) {
             const excess = totalRequested - baseTotal;
             const reduciblePhases = Object.entries(constrainedTimes)
-                .filter(([phase, time]) => time > G_min)
+                .filter(([phase, time]) => time > G_min && !this.fallbackPhases.has(phase))
                 .map(([phase, time]) => ({ phase, time, reduction: time - G_min }));
 
             const totalReducible = reduciblePhases.reduce((sum, p) => sum + p.reduction, 0);

@@ -269,12 +269,34 @@ class EmergencyDispatcher {
         }
     }
 
-    /**
-     * Update priority green stage
-     */
     updatePriority(stageElapsed) {
-        if (stageElapsed >= this.config.priorityDuration) {
-            this.log.info('Emergency vehicle cleared, starting recovery');
+        // Step 5: Hold until clear (sensor confirms vehicle passed junction box)
+        let isCleared = false;
+        if (this.vehicleSimulator && this.currentEmergency) {
+            const activeVehicles = this.vehicleSimulator.vehicles;
+            let emergencyFound = false;
+            for (const vehicle of activeVehicles.values()) {
+                if ((vehicle.type === 'ambulance' || vehicle.type === 'fire' || vehicle.type === 'police' || vehicle.id.startsWith('E')) &&
+                    vehicle.arm === this.currentEmergency.route) {
+                    emergencyFound = true;
+                    break;
+                }
+            }
+            if (!emergencyFound) {
+                isCleared = true;
+            }
+        } else {
+            // Fallback to time-based if simulator reference is not set
+            isCleared = stageElapsed >= this.config.priorityDuration;
+        }
+
+        // Apply a maximum safety duration (e.g. 30s or config.priorityDuration) to prevent starvation
+        const maxDuration = Math.max(30, this.config.priorityDuration);
+        if (isCleared || stageElapsed >= maxDuration) {
+            this.log.info('Emergency vehicle cleared, starting recovery', {
+                elapsed: stageElapsed,
+                clearedBySensor: isCleared && this.vehicleSimulator !== undefined
+            });
             this.transitionTo(EMERGENCY_STAGES.RECOVERY_WAIT);
             this.trafficController.forcePhase('EMERGENCY_CLEAR', this.config.recoveryDuration);
         }
