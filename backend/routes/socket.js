@@ -32,6 +32,47 @@ function setupSocketHandlers(io, locals) {
         // Send initial state
         socket.emit('cityData', getSnapshot());
 
+        // Simulation Controls
+        socket.on('startSimulation', () => {
+            console.log(`[Socket] Simulation started by ${socket.id}`);
+            io.emit('simulationStateChanged', { running: true });
+            io.emit('cityData', getSnapshot());
+        });
+
+        socket.on('stopSimulation', () => {
+            console.log(`[Socket] Simulation stopped by ${socket.id}`);
+            io.emit('simulationStateChanged', { running: false });
+            io.emit('cityData', getSnapshot());
+        });
+
+        socket.on('resetSimulation', () => {
+            console.log(`[Socket] Simulation reset by ${socket.id}`);
+            recover();
+            cancelEmergency();
+            io.emit('simulationReset', { timestamp: Date.now() });
+            io.emit('cityData', getSnapshot());
+        });
+
+        socket.on('simulateAccident', (data) => {
+            try {
+                const location = data?.location || 'east';
+                const incident = incidents.addIncident('accident', {
+                    severity: 'critical',
+                    title: 'Traffic Collision Detected',
+                    message: `Vehicle collision reported on ${location.toUpperCase()} approach. Traffic buildup forming.`,
+                    sector: 'signals',
+                    location: location
+                });
+                // Auto-dispatch ambulance
+                dispatchEmergency('ambulance', location, 12, junctionManager?.primaryJunctionId || 'J1');
+                io.emit('accidentDetected', { incident, location });
+                io.emit('cityData', getSnapshot());
+                console.log(`[Socket] Accident simulated at ${location}, ambulance dispatched.`);
+            } catch (err) {
+                socket.emit('error', { message: err.message });
+            }
+        });
+
         // Trigger incident
         socket.on('triggerIncident', (type) => {
             try {

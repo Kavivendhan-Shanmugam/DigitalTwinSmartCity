@@ -167,11 +167,278 @@ h2 {
 .connection-dot.online { color: var(--green); background: var(--green); }
 .connection-dot.offline { color: var(--red); background: var(--red); }
 
+.sim-version-tag {
+    display: inline-block;
+    padding: 2px 6px;
+    margin-left: 8px;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    background: rgba(56, 217, 255, 0.12);
+    border: 1px solid rgba(56, 217, 255, 0.35);
+    border-radius: 3px;
+    vertical-align: middle;
+}
+
+/* SIMULATION CONTROL STRIP */
+.sim-control-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 16px;
+    margin: 12px 0 6px;
+    background: rgba(8, 24, 38, 0.94);
+    border: 1px solid rgba(56, 217, 255, 0.25);
+    box-shadow: inset 0 0 15px rgba(56, 217, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.sim-brand-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: Consolas, monospace;
+}
+
+.sim-pulse-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse-glow 1.5s infinite;
+}
+
+.sim-pulse-dot.paused {
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+    animation: none;
+}
+
+.sim-pulse-dot.accident {
+    background: var(--red);
+    box-shadow: 0 0 12px var(--red);
+    animation: pulse-glow 0.6s infinite;
+}
+
+.sim-action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sim-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #c9e6f2;
+    background: rgba(12, 34, 52, 0.85);
+    border: 1px solid rgba(72, 220, 255, 0.28);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sim-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.sim-btn:active {
+    transform: translateY(0);
+}
+
+.sim-btn-start {
+    color: #eafff5;
+    border-color: rgba(65, 243, 164, 0.4);
+}
+.sim-btn-start.active,
+.sim-btn-start:hover {
+    background: rgba(65, 243, 164, 0.18);
+    border-color: var(--green);
+    box-shadow: 0 0 14px rgba(65, 243, 164, 0.3);
+    color: var(--green);
+}
+
+.sim-btn-stop {
+    color: #fff4e0;
+    border-color: rgba(255, 191, 90, 0.35);
+}
+.sim-btn-stop.active,
+.sim-btn-stop:hover {
+    background: rgba(255, 191, 90, 0.18);
+    border-color: var(--amber);
+    box-shadow: 0 0 14px rgba(255, 191, 90, 0.3);
+    color: var(--amber);
+}
+
+.sim-btn-reset {
+    color: #e6f6ff;
+    border-color: rgba(70, 140, 255, 0.35);
+}
+.sim-btn-reset:hover {
+    background: rgba(70, 140, 255, 0.18);
+    border-color: var(--blue);
+    box-shadow: 0 0 14px rgba(70, 140, 255, 0.3);
+    color: var(--cyan);
+}
+
+.sim-btn-accident {
+    color: #ffe6eb;
+    border-color: rgba(255, 65, 97, 0.45);
+    background: rgba(255, 65, 97, 0.12);
+}
+.sim-btn-accident:hover {
+    background: rgba(255, 65, 97, 0.28);
+    border-color: var(--red);
+    box-shadow: 0 0 18px rgba(255, 65, 97, 0.45);
+    color: #ffffff;
+}
+
+.sim-btn-ambulance {
+    color: #e6f9ff;
+    border-color: rgba(56, 217, 255, 0.45);
+    background: rgba(56, 217, 255, 0.1);
+}
+.sim-btn-ambulance:hover {
+    background: rgba(56, 217, 255, 0.25);
+    border-color: var(--cyan);
+    box-shadow: 0 0 16px rgba(56, 217, 255, 0.35);
+    color: #ffffff;
+}
+
+.sim-kpi-pill {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sim-speed-btn {
+    padding: 3px 8px;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    background: rgba(8, 22, 34, 0.8);
+    border: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.sim-speed-btn.active {
+    color: var(--cyan);
+    border-color: var(--cyan);
+    background: rgba(56, 217, 255, 0.15);
+    box-shadow: 0 0 8px rgba(56, 217, 255, 0.2);
+}
+
+/* REAL-TIME ALERTS BANNER */
+.city-alerts-container {
+    margin: 6px 0 10px;
+    transition: all 0.3s ease;
+}
+
+.city-alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px;
+    background: linear-gradient(90deg, rgba(255, 65, 97, 0.22) 0%, rgba(255, 65, 97, 0.08) 100%);
+    border: 1px solid rgba(255, 65, 97, 0.55);
+    border-left: 5px solid var(--red);
+    box-shadow: 0 4px 20px rgba(255, 65, 97, 0.18);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    animation: alert-slide 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.city-alert-banner.alert-warning {
+    background: linear-gradient(90deg, rgba(255, 191, 90, 0.22) 0%, rgba(255, 191, 90, 0.08) 100%);
+    border-color: rgba(255, 191, 90, 0.55);
+    border-left-color: var(--amber);
+}
+
+.city-alert-banner.alert-caution {
+    background: linear-gradient(90deg, rgba(70, 140, 255, 0.22) 0%, rgba(70, 140, 255, 0.08) 100%);
+    border-color: rgba(70, 140, 255, 0.55);
+    border-left-color: var(--blue);
+}
+
+.city-alert-banner.alert-hidden {
+    display: none;
+}
+
+.alert-icon {
+    font-size: 20px;
+    animation: alert-bounce 0.8s infinite alternate ease-in-out;
+}
+
+.alert-text {
+    flex: 1;
+}
+
+.alert-text strong {
+    display: block;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: #ff8093;
+}
+
+.city-alert-banner.alert-warning .alert-text strong {
+    color: #ffd680;
+}
+
+.city-alert-banner.alert-caution .alert-text strong {
+    color: #80c8ff;
+}
+
+.alert-text span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #d8edf5;
+}
+
+.alert-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.alert-timer {
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: 0.08em;
+    font-weight: 700;
+}
+
+.alert-dismiss-btn {
+    padding: 4px 10px;
+    font-family: Consolas, monospace;
+    font-size: 9px;
+    color: #c9e6f2;
+    background: rgba(12, 34, 52, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+}
+
+.alert-dismiss-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
 .metric-strip {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 9px;
-    margin: 12px 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0;
 }
 
 .metric-card,
@@ -700,6 +967,61 @@ h2 {
 .dock-stats div { min-width: 54px; }
 .dock-stats span { display: block; color: var(--muted); font-family: Consolas, monospace; font-size: 7px; letter-spacing: .08em; }
 .dock-stats strong { display: block; margin-top: 4px; color: #bde9f3; font-family: Consolas, monospace; font-size: 10px; font-weight: 500; }
+
+.legend-park {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #2ebd6c;
+    border-radius: 2px;
+    box-shadow: 0 0 6px #2ebd6c;
+    margin-right: 4px;
+}
+
+.legend-hospital {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #ff4161;
+    border-radius: 2px;
+    box-shadow: 0 0 6px #ff4161;
+    margin-right: 4px;
+}
+
+.legend-accident {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #ff4161;
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    box-shadow: 0 0 6px #ff4161;
+    margin-right: 4px;
+}
+
+.legend-ambulance {
+    display: inline-block;
+    width: 12px;
+    height: 6px;
+    background: #ffffff;
+    border: 1px solid #ff4161;
+    box-shadow: 0 0 6px #468cff;
+    margin-right: 4px;
+}
+
+@keyframes pulse-glow {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.65; }
+}
+
+@keyframes alert-slide {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes alert-bounce {
+    from { transform: scale(1); }
+    to { transform: scale(1.15); }
+}
 
 @keyframes blink { 50% { opacity: .25; } }
 @keyframes packet { to { left: calc(100% - 5px); } }

@@ -169,6 +169,55 @@ router.post('/incidents/:type', asyncHandler(async (req, res) => {
 }));
 
 /**
+ * POST /api/simulation/start - Start or resume simulation
+ */
+router.post('/simulation/start', asyncHandler(async (req, res) => {
+    res.json({ accepted: true, running: true, message: 'Simulation started' });
+}));
+
+/**
+ * POST /api/simulation/stop - Pause simulation
+ */
+router.post('/simulation/stop', asyncHandler(async (req, res) => {
+    res.json({ accepted: true, running: false, message: 'Simulation paused' });
+}));
+
+/**
+ * POST /api/simulation/reset - Reset simulation to baseline
+ */
+router.post('/simulation/reset', asyncHandler(async (req, res) => {
+    const { recover, cancelEmergency } = req.app.locals;
+    recover();
+    cancelEmergency();
+    res.json({ accepted: true, message: 'Simulation reset to nominal state' });
+}));
+
+/**
+ * POST /api/simulation/accident - Trigger accident simulation and ambulance dispatch
+ */
+router.post('/simulation/accident', asyncHandler(async (req, res) => {
+    const { incidents, dispatchEmergency, junctionManager } = req.app.locals;
+    const { location = 'east' } = req.body || {};
+
+    const incident = incidents.addIncident('accident', {
+        severity: 'critical',
+        title: 'Traffic Collision Detected',
+        message: `Vehicle collision reported on ${location.toUpperCase()} approach. Traffic buildup forming.`,
+        sector: 'signals',
+        location: location
+    });
+
+    dispatchEmergency('ambulance', location, 12, junctionManager?.primaryJunctionId || 'J1');
+
+    res.json({
+        accepted: true,
+        incident,
+        ambulanceDispatched: true,
+        location
+    });
+}));
+
+/**
  * POST /api/recover - System recovery
  */
 router.post('/recover', asyncHandler(async (req, res) => {

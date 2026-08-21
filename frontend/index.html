@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#06111c">
-    <title>Sentinel-X // Cyber Digital Twin</title>
+    <title>Sentinel-X // Smart City Digital Twin Simulation</title>
     <link rel="stylesheet" href="style.css">
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="app.js" defer></script>
@@ -14,19 +14,20 @@
     <div class="scanline" aria-hidden="true"></div>
 
     <main class="command-shell">
+        <!-- TOP BRANDING & CONNECTION BAR -->
         <header class="topbar">
             <div class="brand-lockup">
                 <div class="brand-mark" aria-hidden="true"><span></span></div>
                 <div>
-                    <div class="eyebrow">CITY OPERATIONS / DIGITAL TWIN</div>
-                    <h1>SENTINEL<span>–X</span></h1>
+                    <div class="eyebrow">DIGITAL TWIN SMART CITY // COMMAND CENTER</div>
+                    <h1>SENTINEL<span>–X</span> <small class="sim-version-tag">SIMULATION v2.0</small></h1>
                 </div>
             </div>
 
             <div class="system-ribbon" aria-label="System status">
                 <div class="ribbon-cell">
                     <span class="data-label">OPERATION MODE</span>
-                    <strong id="operationMode">SIMULATION</strong>
+                    <strong id="operationMode">SIMULATION ACTIVE</strong>
                 </div>
                 <div class="ribbon-cell">
                     <span class="data-label">SYSTEM TIME</span>
@@ -42,7 +43,123 @@
             </div>
         </header>
 
-        <section class="metric-strip" aria-label="Primary telemetry">
+        <!-- SIMULATION MASTER CONTROL PANEL -->
+        <section class="sim-control-strip" aria-label="Smart City Simulation Controls">
+            <div class="sim-brand-badge">
+                <span class="sim-pulse-dot" id="simPulseDot"></span>
+                <span class="data-label">SIM ENGINE:</span>
+                <strong id="simStatusText">RUNNING</strong>
+            </div>
+
+            <div class="sim-action-group">
+                <button class="sim-btn sim-btn-start active" id="startSimBtn" type="button" title="Start/Resume vehicle traffic, signals and sensor updates">
+                    <span class="sim-icon">▶</span> START SIMULATION
+                </button>
+                <button class="sim-btn sim-btn-stop" id="stopSimBtn" type="button" title="Pause simulation">
+                    <span class="sim-icon">⏸</span> STOP SIMULATION
+                </button>
+                <button class="sim-btn sim-btn-reset" id="resetSimBtn" type="button" title="Reset city to nominal baseline">
+                    <span class="sim-icon">🔄</span> RESET SIMULATION
+                </button>
+                <button class="sim-btn sim-btn-accident" id="accidentSimBtn" type="button" title="Simulate vehicle accident and auto-dispatch ambulance">
+                    <span class="sim-icon">💥</span> SIMULATE ACCIDENT
+                </button>
+                <button class="sim-btn sim-btn-ambulance" id="quickAmbulanceBtn" type="button" title="Dispatch emergency ambulance to intersection">
+                    <span class="sim-icon">🚑</span> DISPATCH AMBULANCE
+                </button>
+            </div>
+
+            <div class="sim-kpi-pill">
+                <span class="data-label">TIME SPEED:</span>
+                <button class="sim-speed-btn active" id="speed1xBtn" data-speed="1" type="button">1x</button>
+                <button class="sim-speed-btn" id="speed2xBtn" data-speed="2" type="button">2x</button>
+            </div>
+        </section>
+
+        <!-- REAL-TIME CITY ALERT NOTIFICATION BANNER -->
+        <div class="city-alerts-container" id="cityAlertsContainer" aria-live="assertive">
+            <div class="city-alert-banner alert-hidden" id="cityAlertBanner">
+                <span class="alert-icon" id="alertIcon">🚨</span>
+                <div class="alert-text">
+                    <strong id="alertTitle">ACCIDENT DETECTED</strong>
+                    <span id="alertMessage">Vehicle collision reported at East Approach! Emergency corridor active.</span>
+                </div>
+                <div class="alert-action">
+                    <span class="alert-timer" id="alertTimer">LIVE ALERT</span>
+                    <button class="alert-dismiss-btn" id="alertDismissBtn" type="button">DISMISS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRIMARY TELEMETRY & LIVE DASHBOARD METRICS STRIP -->
+        <section class="metric-strip" aria-label="Smart City live telemetry">
+            <!-- 1. Traffic Status Card -->
+            <article class="metric-card" data-accent="violet">
+                <div class="metric-icon">TRAFFIC</div>
+                <div class="metric-copy">
+                    <span class="data-label">TRAFFIC STATUS</span>
+                    <strong id="trafficStatusBadge"><span id="signalDensity">--%</span> <small id="trafficConditionBadge">MODERATE</small></strong>
+                    <span class="metric-trend" id="vehicleCount">-- VEHICLES</span>
+                </div>
+                <div class="sparkline" id="trafficSparkline" aria-hidden="true"></div>
+            </article>
+
+            <!-- 2. Air Quality AQI Card -->
+            <article class="metric-card" data-accent="green">
+                <div class="metric-icon">AQI</div>
+                <div class="metric-copy">
+                    <span class="data-label">AIR QUALITY (AQI)</span>
+                    <strong><span id="airQuality">--</span><small>AQI</small></strong>
+                    <span class="metric-trend" id="airStatus">GOOD (NOMINAL)</span>
+                </div>
+                <div class="sparkline" id="airSparkline" aria-hidden="true"></div>
+            </article>
+
+            <!-- 3. Smart Water Level Card -->
+            <article class="metric-card" data-accent="cyan">
+                <div class="metric-icon">WATER</div>
+                <div class="metric-copy">
+                    <span class="data-label">WATER RESERVOIR</span>
+                    <strong><span id="waterLevel">74.5</span><small>%</small></strong>
+                    <span class="metric-trend" id="waterStatus">OPTIMAL LEVEL</span>
+                </div>
+                <div class="sparkline" id="waterSparkline" aria-hidden="true"></div>
+            </article>
+
+            <!-- 4. Energy Usage Card -->
+            <article class="metric-card" data-accent="amber">
+                <div class="metric-icon">ENERGY</div>
+                <div class="metric-copy">
+                    <span class="data-label">ENERGY DEMAND</span>
+                    <strong><span id="gridLoad">--</span><small>%</small></strong>
+                    <span class="metric-trend" id="powerValue">-- kW CONSUMPTION</span>
+                </div>
+                <div class="sparkline" id="powerSparkline" aria-hidden="true"></div>
+            </article>
+
+            <!-- 5. Active Accidents & Emergencies -->
+            <article class="metric-card" data-accent="red">
+                <div class="metric-icon">INCIDENT</div>
+                <div class="metric-copy">
+                    <span class="data-label">ACTIVE ACCIDENTS</span>
+                    <strong><span id="activeAccidentsCount">0</span><small>ACTIVE</small></strong>
+                    <span class="metric-trend" id="accidentAlertStatus">NO INCIDENTS</span>
+                </div>
+                <div class="sparkline" id="accidentSparkline" aria-hidden="true"></div>
+            </article>
+
+            <!-- 6. Ambulance Response Status -->
+            <article class="metric-card" data-accent="blue">
+                <div class="metric-icon">AMBULANCE</div>
+                <div class="metric-copy">
+                    <span class="data-label">AMBULANCE STATUS</span>
+                    <strong id="ambulanceStatusBadge">IDLE</strong>
+                    <span class="metric-trend" id="ambulanceResponseTime">STANDBY AT HUB</span>
+                </div>
+                <div class="sparkline" id="ambulanceSparkline" aria-hidden="true"></div>
+            </article>
+
+            <!-- 7. Ambient Temperature -->
             <article class="metric-card" data-accent="cyan">
                 <div class="metric-icon">TEMP</div>
                 <div class="metric-copy">
@@ -52,45 +169,11 @@
                 </div>
                 <div class="sparkline" id="tempSparkline" aria-hidden="true"></div>
             </article>
-            <article class="metric-card" data-accent="green">
-                <div class="metric-icon">AIR</div>
-                <div class="metric-copy">
-                    <span class="data-label">AIR QUALITY</span>
-                    <strong><span id="airQuality">--</span><small>AQI</small></strong>
-                    <span class="metric-trend" id="airStatus">ANALYZING</span>
-                </div>
-                <div class="sparkline" id="airSparkline" aria-hidden="true"></div>
-            </article>
-            <article class="metric-card" data-accent="amber">
-                <div class="metric-icon">GRID</div>
-                <div class="metric-copy">
-                    <span class="data-label">GRID DEMAND</span>
-                    <strong><span id="gridLoad">--</span><small>%</small></strong>
-                    <span class="metric-trend" id="powerValue">-- W NOMINAL</span>
-                </div>
-                <div class="sparkline" id="powerSparkline" aria-hidden="true"></div>
-            </article>
-            <article class="metric-card" data-accent="violet">
-                <div class="metric-icon">SIG</div>
-                <div class="metric-copy">
-                    <span class="data-label">SIGNAL PHASE</span>
-                    <strong id="signalPhase">--</strong>
-                    <span class="metric-trend" id="vehicleCount">-- VEHICLES</span>
-                </div>
-                <div class="sparkline" id="trafficSparkline" aria-hidden="true"></div>
-            </article>
-            <article class="metric-card" data-accent="blue">
-                <div class="metric-icon">LORA</div>
-                <div class="metric-copy">
-                    <span class="data-label">PACKET INTEGRITY</span>
-                    <strong><span id="packetIntegrity">--</span><small>%</small></strong>
-                    <span class="metric-trend" id="rssiValue">-- dBm SIGNAL</span>
-                </div>
-                <div class="sparkline" id="networkSparkline" aria-hidden="true"></div>
-            </article>
         </section>
 
+        <!-- MAIN WORKSPACE GRID -->
         <section class="workspace-grid">
+            <!-- LEFT RAIL: CITY HEALTH & SECTORS -->
             <aside class="left-rail">
                 <article class="hud-panel health-panel">
                     <div class="panel-heading">
@@ -125,13 +208,13 @@
                     <div class="sector-stack" id="sectorStack">
                         <button class="sector-row active" data-sector="environment">
                             <span class="sector-index">A</span>
-                            <span class="sector-name">Environment<small>DHT22 / MQ / LDR</small></span>
+                            <span class="sector-name">Environment<small>DHT22 / MQ / LDR / WATER</small></span>
                             <span class="sector-meter"><i id="environmentBar"></i></span>
                             <strong id="environmentHealth">--</strong>
                         </button>
                         <button class="sector-row" data-sector="power">
                             <span class="sector-index">B</span>
-                            <span class="sector-name">Power grid<small>INA219 / ACS712</small></span>
+                            <span class="sector-name">Power grid<small>INA219 / SMART ENERGY</small></span>
                             <span class="sector-meter"><i id="powerBar"></i></span>
                             <strong id="powerHealth">--</strong>
                         </button>
@@ -151,30 +234,33 @@
                 </article>
             </aside>
 
+            <!-- CENTER MAP COLUMN: 2D VIRTUAL CITY SIMULATION STAGE -->
             <section class="map-column">
                 <article class="map-panel">
                     <div class="map-toolbar">
                         <div>
                             <span class="data-label">SENTINEL GEOSPATIAL CORE</span>
-                            <h2>Live city twin <span>// SECTOR <b id="selectedSectorCode">A</b></span></h2>
+                            <h2>Virtual Smart City Twin <span>// SECTOR <b id="selectedSectorCode">A</b></span></h2>
                         </div>
                         <div class="map-actions">
-                            <button class="tool-button active" id="liveViewButton" type="button"><span></span> LIVE VIEW</button>
+                            <button class="tool-button active" id="liveViewButton" type="button"><span></span> LIVE SIMULATION</button>
                             <button class="tool-button" id="lightingButton" type="button">LIGHTS: AUTO</button>
-                            <button class="tool-button" id="signalConsoleButton" type="button">SIGNALS</button>
+                            <button class="tool-button" id="signalConsoleButton" type="button">TRAFFIC SIGNALS</button>
                         </div>
                     </div>
 
                     <div class="map-stage" id="mapStage">
-                        <canvas id="cityCanvas" aria-label="Two-dimensional city digital twin with color-coded traffic density"></canvas>
+                        <canvas id="cityCanvas" aria-label="Two-dimensional smart city digital twin simulation with moving vehicles, signals, parks, buildings, and emergency responses"></canvas>
                         <div class="map-corners" aria-hidden="true"></div>
                         <div class="map-readout top-left">
-                            <span>LAT 12.9716 N</span>
-                            <span>LON 77.5946 E</span>
+                            <span>LAT 12.9716° N</span>
+                            <span>LON 77.5946° E</span>
+                            <span id="mapVehicleCountTag">VEHICLES: 18 ACTIVE</span>
                         </div>
                         <div class="map-readout top-right">
                             <span id="weatherReadout">HUM --%</span>
                             <span id="lightReadout">LUX ----</span>
+                            <span id="activeSignalPhaseTag">PHASE: NS GREEN</span>
                         </div>
                         <div class="zone-card" id="zoneCard">
                             <div class="zone-card-head">
@@ -182,16 +268,20 @@
                                 <span class="status-dot"></span>
                             </div>
                             <strong id="zoneTitle">ENVIRONMENT</strong>
-                            <p id="zoneDetail">Temperature and atmospheric telemetry.</p>
+                            <p id="zoneDetail">Temperature, air quality, water reservoir, and atmospheric telemetry.</p>
                         </div>
+
+                        <!-- EMERGENCY AMBULANCE BANNER -->
                         <div class="emergency-banner" id="emergencyBanner" role="status" aria-live="polite">
                             <span class="emergency-beacon"></span>
                             <div>
-                                <small>EMERGENCY PRIORITY</small>
+                                <small>EMERGENCY RESPONSE</small>
                                 <strong id="emergencyTitle">AMBULANCE DISPATCHED</strong>
                             </div>
-                            <b id="emergencyEta">ETA --s</b>
+                            <b id="emergencyEta">ETA 12s</b>
                         </div>
+
+                        <!-- TRAFFIC SIGNAL INTERSECTION CONSOLE OVERLAY -->
                         <aside class="signal-console" id="signalConsole" aria-label="Four-way traffic signal controls">
                             <div class="signal-console-head">
                                 <div>
@@ -243,8 +333,8 @@
                                 </div>
                             </div>
                             <div class="signal-summary">
-                                <div><span>VEHICLE EST.</span><strong id="signalVehicleCount">27</strong></div>
-                                <div><span>INTERSECTION LOAD</span><strong id="signalDensity">34%</strong></div>
+                                <div><span>TOTAL VEHICLES</span><strong id="signalVehicleCount">27</strong></div>
+                                <div><span>JUNCTION LOAD</span><strong id="signalPhase">PHASE 1</strong></div>
                             </div>
                             <div class="signal-mode-controls" aria-label="Signal operating mode">
                                 <button type="button" data-signal-mode="fixed_time">FIXED</button>
@@ -256,17 +346,23 @@
                                 <span><small>EMERGENCY EVENT</small>DISPATCH AMBULANCE</span>
                             </button>
                         </aside>
+
+                        <!-- MAP LEGEND -->
                         <div class="map-legend">
-                            <span><i class="legend-dot healthy"></i> LOW DENSITY</span>
-                            <span><i class="legend-dot caution"></i> MODERATE</span>
-                            <span><i class="legend-dot critical"></i> HEAVY</span>
-                            <span><i class="legend-line"></i> LORA LINK</span>
+                            <span><i class="legend-dot healthy"></i> LOW TRAFFIC</span>
+                            <span><i class="legend-dot caution"></i> MEDIUM</span>
+                            <span><i class="legend-dot critical"></i> HIGH</span>
+                            <span><i class="legend-park"></i> PARK / GREEN</span>
+                            <span><i class="legend-hospital"></i> HOSPITAL</span>
+                            <span><i class="legend-accident"></i> ACCIDENT</span>
+                            <span><i class="legend-ambulance"></i> AMBULANCE</span>
                             <span><i class="legend-signal"></i> SIGNAL</span>
                         </div>
                     </div>
                 </article>
             </section>
 
+            <!-- RIGHT RAIL: THREAT RADAR, INCIDENTS & EVENT INJECTION -->
             <aside class="right-rail">
                 <article class="hud-panel threat-panel" id="threatPanel">
                     <div class="panel-heading">
@@ -307,31 +403,33 @@
                         </div>
                     </div>
                     <div class="command-grid">
+                        <button type="button" data-incident="accident"><span>C1</span> ACCIDENT</button>
+                        <button type="button" data-incident="traffic"><span>S1</span> CONGESTION</button>
                         <button type="button" data-incident="gas"><span>A1</span> GAS LEAK</button>
                         <button type="button" data-incident="power"><span>B1</span> GRID SPIKE</button>
-                        <button type="button" data-incident="traffic"><span>S1</span> CONGESTION</button>
                         <button type="button" data-incident="network"><span>D1</span> NODE LOSS</button>
-                        <button type="button" data-incident="sensor" class="span-all"><span>E1</span> CAMERA FAULT</button>
+                        <button type="button" data-incident="sensor" class="span-all"><span>E1</span> SENSOR FAULT</button>
                     </div>
                     <button class="restore-button" id="restoreButton" type="button">EXECUTE AUTONOMOUS RECOVERY</button>
                 </article>
             </aside>
         </section>
 
+        <!-- FOOTER: LORA INFRASTRUCTURE & IoT NODES -->
         <footer class="network-dock">
             <div class="dock-title">
-                <span class="data-label">LORA INFRASTRUCTURE</span>
+                <span class="data-label">IoT SENSOR INFRASTRUCTURE</span>
                 <strong>NETWORK TOPOLOGY</strong>
             </div>
             <div class="network-node" id="nodeEnvironment">
                 <span class="node-orbit"><i>EN</i></span>
-                <div><strong>ENV NODE</strong><small>ESP32 / SX1278</small></div>
+                <div><strong>ENV NODE</strong><small>DHT22 / MQ135 / LDR</small></div>
                 <b>ONLINE</b>
             </div>
             <span class="network-link"><i></i></span>
             <div class="network-node" id="nodePower">
                 <span class="node-orbit"><i>PW</i></span>
-                <div><strong>POWER NODE</strong><small>ESP32 / SX1278</small></div>
+                <div><strong>POWER NODE</strong><small>INA219 / SMART GRID</small></div>
                 <b>ONLINE</b>
             </div>
             <span class="network-link"><i></i></span>

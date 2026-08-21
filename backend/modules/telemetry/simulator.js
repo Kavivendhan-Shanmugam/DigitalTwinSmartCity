@@ -30,7 +30,8 @@ class TelemetrySimulator {
                 temperature: 30.2,
                 humidity: 61.4,
                 airQuality: 74,
-                light: 680
+                light: 680,
+                waterLevel: 74.5
             },
             power: {
                 voltage: 12.08,
@@ -167,6 +168,10 @@ class TelemetrySimulator {
             72 + (Math.random() - 0.5) * 6,
             0, 500
         );
+        this.telemetry.environment.waterLevel = this.clamp(
+            74.5 + Math.sin(this.tick / 24) * 3.5 + (Math.random() - 0.5) * 0.6,
+            0, 100
+        );
 
         // Light based on time of day
         const hour = new Date().getHours();
@@ -228,7 +233,8 @@ class TelemetrySimulator {
                 temperature: Math.round(this.telemetry.environment.temperature * 10) / 10,
                 humidity: Math.round(this.telemetry.environment.humidity * 10) / 10,
                 airQuality: Math.round(this.telemetry.environment.airQuality),
-                light: Math.round(this.telemetry.environment.light)
+                light: Math.round(this.telemetry.environment.light),
+                waterLevel: Math.round(this.telemetry.environment.waterLevel * 10) / 10
             },
             power: {
                 voltage: Math.round(this.telemetry.power.voltage * 100) / 100,

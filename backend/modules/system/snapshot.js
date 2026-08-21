@@ -163,12 +163,21 @@ class SnapshotService {
             cleared: emergencyState.stage === 'recovery_wait'
         };
 
+        const incidentsList = this.incidentManager.getIncidents(12);
+        const activeAccidentsCount = incidentsList.filter(i => (i.type === 'accident' || i.title?.toLowerCase().includes('accident')) && !i.resolved).length;
+        const trafficDensityVal = Math.round(this.trafficController.calculateDensity());
+        const trafficCondition = trafficDensityVal >= 70 ? 'HIGH' : trafficDensityVal >= 35 ? 'MEDIUM' : 'LOW';
+        const ambulanceStatus = emergencyState.active
+            ? (emergencyState.stage === 'recovery_wait' || emergencyProgressPercent >= 90 ? 'ARRIVED' : 'EN ROUTE')
+            : 'IDLE';
+
         return {
             // Telemetry data
             environment: telemetrySnapshot.environment,
             power: telemetrySnapshot.power,
             traffic: {
-                density: Math.round(this.trafficController.calculateDensity()),
+                density: trafficDensityVal,
+                condition: trafficCondition,
                 vehicles: vehicleStats.activeVehicles,
                 meanSpeed: 42,
                 junctionId: 'J1',
@@ -206,7 +215,10 @@ class SnapshotService {
                 level: threat.level
             },
             cityHealth: Math.round(cityHealth),
-            incidents: this.incidentManager.getIncidents(12),
+            incidents: incidentsList,
+            activeAccidents: activeAccidentsCount,
+            ambulanceStatus: ambulanceStatus,
+            trafficCondition: trafficCondition,
             junctionState: {
                 junction_id: 'J1',
                 timestamp: Math.floor(Date.now() / 1000),
@@ -228,6 +240,7 @@ class SnapshotService {
             lightingMode: this.getLightingMode(),
             emergency: {
                 ...emergencyState,
+                status: ambulanceStatus,
                 etaSeconds: this.emergencyDispatcher.getETA(),
                 progress: emergencyProgressPercent / 100,
                 progressPercent: emergencyProgressPercent,
